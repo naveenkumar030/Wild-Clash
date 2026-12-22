@@ -1,0 +1,16 @@
+# Godot 4+ generated files
+.godot/
+.nomedia
+
+# Exported builds
+*.exe
+*.pck
+*.apk
+*.aab
+*.ipa
+*.zip
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.tmp
