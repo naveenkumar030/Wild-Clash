@@ -1,0 +1,2146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wild Clash</title>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#153123;
+  --panel:#0e2419f5;
+  --fg:#fff8e7;
+  --sun:#ffc531;
+  --sun-dark:#a87800;
+  --blue:#2f8fe0;
+  --red:#e8533f;
+  --teal:#3ae8d0;
+  color-scheme:dark;
+  box-sizing:border-box;
+}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0;padding:0;overflow:hidden}
+body{
+  background:radial-gradient(circle at 50% 25%,#1e4733 0%,#0f2319 100%);
+  color:var(--fg);
+  font:700 14px "Nunito",system-ui,sans-serif;
+  padding:env(safe-area-inset-top,0px) max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px));
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  user-select:none;
+  -webkit-user-select:none;
+}
+#wrap{
+  position:relative;
+  flex:1;
+  min-height:0;
+  width:100%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding-block:6px;
+}
+#stage{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+}
+#top-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  height:30px;
+  padding:0 2px;
+  gap:6px;
+}
+.clock-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  height:28px;
+  padding:0 10px;
+  border-radius:9px;
+  border:1px solid rgba(255,197,49,.32);
+  background:rgba(14,36,25,.85);
+  font:400 13px/1 "Lilita One",Impact,sans-serif;
+  color:#ffe9a8;
+  letter-spacing:.4px;
+  box-shadow:0 2px 6px rgba(0,0,0,.3);
+}
+.clock-pill.stampede{
+  border-color:#ff7b3b;
+  background:linear-gradient(90deg,rgba(165,45,15,.95),rgba(215,95,20,.95));
+  color:#fff8e7;
+  animation:pulseStampede .7s ease-in-out infinite alternate;
+}
+@keyframes pulseStampede{
+  from{transform:scale(1);box-shadow:0 0 6px rgba(255,115,45,.45)}
+  to{transform:scale(1.04);box-shadow:0 0 14px rgba(255,175,65,.85)}
+}
+canvas{
+  touch-action:none;
+  border-radius:16px;
+  max-width:100%;
+  display:block;
+  box-shadow:0 16px 42px rgba(0,0,0,.58),0 0 0 2px rgba(255,197,49,.28);
+}
+#corner-tools{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  gap:5px;
+}
+.icon-btn{
+  width:28px;
+  height:28px;
+  border-radius:8px;
+  border:1px solid rgba(255,197,49,.38);
+  background:rgba(14,36,25,.85);
+  color:var(--fg);
+  font:800 13px/1 "Nunito",system-ui,sans-serif;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  padding:0;
+  box-shadow:0 2px 6px rgba(0,0,0,.35);
+  transition:transform .08s ease,background .15s ease;
+}
+/* ... existing code ... -->
+.mode-desc{font-size:11.5px;color:#ffe28a;min-height:16px;max-width:36ch}
+.diff-row{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  background:rgba(0,0,0,.24);
+  padding:3px 6px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.12);
+}
+.diff-lbl{font-size:10.5px;color:#b8d6c2;font-weight:800;padding-right:2px}
+.diff-pill{
+  font:800 11px "Nunito",system-ui,sans-serif;
+  background:transparent;
+  color:#c7e2cf;
+  border:0;
+  border-radius:6px;
+  padding:4px 9px;
+  cursor:pointer;
+}
+.diff-pill:hover{color:#fff}
+.diff-pill.active{
+  background:rgba(58,232,208,.22);
+  color:#6ef7e4;
+  box-shadow:inset 0 0 0 1px rgba(58,232,208,.6);
+}
+.btn-stack{display:flex;flex-direction:column;gap:8px;width:100%;max-width:255px;margin-top:2px}
+/* ... existing code ... -->
+.keys-hint{font-size:10.5px;color:#a9ceb7}
+.team-stats{
+  width:100%;
+  max-width:320px;
+  background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,197,49,.26);
+  border-radius:12px;
+  overflow:hidden;
+  font-size:12px;
+}
+.ts-row{
+  display:grid;
+  grid-template-columns:1fr 1.1fr 1fr;
+  align-items:center;
+  padding:5px 8px;
+  border-top:1px solid rgba(255,255,255,.07);
+}
+.ts-row.ts-head{
+  border-top:0;
+  background:rgba(0,0,0,.28);
+  font:400 13px "Lilita One",Impact,sans-serif;
+  letter-spacing:.4px;
+}
+.ts-blue{color:#6cc0ff}
+.ts-red{color:#ff8470}
+.ts-lbl{font-size:10.5px;color:#c7e2cf;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+.ts-val{font:400 17px/1 "Lilita One",Impact,sans-serif;color:var(--fg)}
+.disc-panel{
+  background:linear-gradient(135deg,rgba(45,105,76,.35),rgba(16,44,31,.65));
+  border:1px solid rgba(78,242,220,.38);
+  border-radius:10px;
+  padding:7px 8px;
+  font-size:10.5px;
+}
+.disc-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;color:#fff8e7;font-weight:800}
+.disc-count{color:#4ef2dc}
+.disc-grid{display:flex;flex-wrap:wrap;gap:4px}
+.disc-chip{
+  padding:2px 6px;
+  border-radius:6px;
+  background:rgba(0,0,0,.35);
+  border:1px solid rgba(255,255,255,.12);
+  color:#8da899;
+  font-size:9.5px;
+  font-weight:800;
+}
+.disc-chip.found{
+  background:rgba(255,197,49,.16);
+  border-color:rgba(255,197,49,.55);
+  color:#ffe27a;
+}
+.disc-chip.mut-found{
+  background:rgba(58,232,208,.18);
+  border-color:rgba(58,232,208,.65);
+  color:#6ef7e4;
+}
+#guide{justify-content:flex-start;text-align:left;gap:7px;padding:12px}
+/* ... existing code ... -->
+<div id="wrap">
+  <div id="stage">
+    <div id="top-bar">
+      <div id="matchClock" class="clock-pill" aria-live="polite">⏱ 0:00</div>
+      <div id="corner-tools">
+        <button id="btnMute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+        <button id="btnGuide" class="icon-btn" title="Field Guide (P)" aria-label="Field Guide">?</button>
+        <button id="btnHome" class="icon-btn" title="Menu" aria-label="Menu">☰</button>
+      </div>
+    </div>
+    <canvas id="c" width="440" height="700" aria-label="Wild Clash Battlefield"></canvas>
+  </div>
+
+  <!-- Main Menu Overlay -->
+  <div id="menu" class="overlay">
+    <h1>WILD CLASH</h1>
+    <p id="msg">One sunlit grassland. Evolve animals, forge Mutations in dynamic Situations, and absorb Food-Chain traits!</p>
+    <div class="mode-row" role="group" aria-label="Game Mode">
+      <button class="mode-pill active" data-mode="standard">Standard</button>
+      <button class="mode-pill" data-mode="classic">Classic</button>
+      <button class="mode-pill" data-mode="chaos">Chaos</button>
+    </div>
+    <div id="modeDesc" class="mode-desc">Slow Evo (4/9 XP) • Ultra-rare Muts (2.5% Wild, 3.5%/s Spark)</div>
+    <div class="diff-row" role="group" aria-label="AI Difficulty">
+      <span class="diff-lbl">CPU:</span>
+      <button class="diff-pill" data-diff="chill">Chill</button>
+      <button class="diff-pill active" data-diff="smart">Smart</button>
+      <button class="diff-pill" data-diff="apex">Apex</button>
+    </div>
+    <div class="btn-stack">
+  <!-- End of Match Overlay -->
+  <div id="endOverlay" class="overlay" hidden>
+    <h1 id="endTitle">VICTORY!</h1>
+    <p id="endMsg">You conquered the grassland.</p>
+    <div class="team-stats" role="table" aria-label="Match Statistics">
+      <div class="ts-row ts-head">
+        <div class="ts-blue" id="stHead0">YOU</div>
+        <div class="ts-lbl">STAT</div>
+        <div class="ts-red" id="stHead1">CPU</div>
+      </div>
+      <div class="ts-row"><div class="ts-val" id="stKOs0">0</div><div class="ts-lbl">KOs</div><div class="ts-val" id="stKOs1">0</div></div>
+      <div class="ts-row"><div class="ts-val" id="stEats0">0</div><div class="ts-lbl">Meals</div><div class="ts-val" id="stEats1">0</div></div>
+      <div class="ts-row"><div class="ts-val" id="stEvos0">0</div><div class="ts-lbl">Evos</div><div class="ts-val" id="stEvos1">0</div></div>
+      <div class="ts-row"><div class="ts-val" id="stMuts0">0</div><div class="ts-lbl">Muts</div><div class="ts-val" id="stMuts1">0</div></div>
+      <div class="ts-row"><div class="ts-val" id="stMom0">0/5</div><div class="ts-lbl">Peak Mom</div><div class="ts-val" id="stMom1">0/5</div></div>
+    </div>
+    <div class="btn-stack">
+      <button id="rematchBtn" class="cta">Rematch</button>
+      <button id="endMenuBtn" class="cta secondary">Menu / Modes</button>
+    </div>
+  </div>
+
+  <!-- Tabbed Field Guide Modal -->
+  <div id="guide" class="overlay" hidden>
+    <h2 style="align-self:center">FIELD GUIDE</h2>
+    <div class="tab-row">
+      <button id="tabAnimals" class="tab-btn active">Animals</button>
+      <button id="tabSituations" class="tab-btn">Situations</button>
+      <button id="tabEvoMut" class="tab-btn">Evo &amp; Mut</button>
+    </div>
+
+    <div id="listAnimals" class="guide-list">
+      <div class="g-card"><div class="g-head"><b>🦁 Lion</b><span class="g-stats">PWR 4 • HP 12 • SPD 46</span></div>Roar aura boosts lane allies (+25% → +40% → +55% &amp; atk spd). <b>Lion → Alpha Lion → Apex Lion</b>.</div>
+      <div class="g-card"><div class="g-head"><b>🐯 Tiger</b><span class="g-stats">PWR 3 • HP 10 • SPD 82</span></div>First-hit ambush lunge. <b>Tiger → Alpha Tiger → Apex Tiger</b> (ambush resets on meal/KO!).</div>
+      <div class="g-card"><div class="g-head"><b>🐊 Crocodile</b><span class="g-stats">PWR 4 • HP 15 • SPD 36</span></div>Heavy push resist &amp; eats prey faster. <b>Croc → Alpha Croc → Apex Croc</b> (KB immune).</div>
+      <div class="g-card"><div class="g-head"><b>🐑 Sheep</b><span class="g-stats">PWR 1 • HP 6 • SPD 54</span></div>-0.45s CD refund. Graze/cross midline: <b>Sheep → Ram → War Ram</b> (cannot be eaten!).</div>
+      <div class="g-card"><div class="g-head"><b>🦌 Deer</b><span class="g-stats">PWR 2 • HP 7 • SPD 96</span></div>Fast runner. Graze/cross midline: <b>Deer → Great Stag → Elder Stag</b> (bonus vs predators!).</div>
+      <div class="g-card"><div class="g-head"><b>🐘 Elephant</b><span class="g-stats">PWR 7 • HP 22 • SPD 30</span></div>Massive tank. Tank hits/KOs: <b>Elephant → Tusked Mammoth → Elder Mammoth</b> (stomp slow).</div>
+      <div class="g-card"><div class="g-head"><b>🦏 Rhino</b><span class="g-stats">PWR 5 • HP 16 • SPD 48</span></div>Charge knockback &amp; stun. <b>Rhino → Ironclad Rhino → Juggernaut</b> (periodic recharge).</div>
+      <div class="g-card"><div class="g-head"><b>🦅 Eagle</b><span class="g-stats">PWR 2 • HP 7 • SPD 112</span></div>Flies over hazards, debuffs front enemy &amp; interrupts feasts. <b>Eagle → Storm → Tempest Eagle</b>.</div>
+    </div>
+
+    <div id="listSituations" class="guide-list" hidden>
+      <div class="g-card"><div class="g-head"><b>🌊 Flash Flood</b><span class="g-stats">1–2 lanes • 11s</span></div>Moving water slows ground units; Croc dominates. <span class="mut">Forges: Amphibious</span></div>
+      <div class="g-card"><div class="g-head"><b>🌪 Dust Storm</b><span class="g-stats">All lanes • 9s</span></div>Sweeping wind drag across valley. <span class="mut">Forges: Camo</span></div>
+      <div class="g-card"><div class="g-head"><b>🌿 Tall Grass Ambush</b><span class="g-stats">2 lanes • 11s</span></div>Mid-lane cover boosts ambush strikes &amp; hides feasting. <span class="mut">Forges: Camo</span></div>
+      <div class="g-card"><div class="g-head"><b>🍀 Lush Grazing Patch</b><span class="g-stats">1–2 lanes • 12s</span></div>Heals Sheep/Deer &amp; fills their <b>Evo XP</b> to become Ram / Great Stag!</div>
+      <div class="g-card"><div class="g-head"><b>🟤 Muddy Bog</b><span class="g-stats">1–2 lanes • 11s</span></div>Heavy slow on ground units; Croc thrives. <span class="mut">Forges: Amphibious</span></div>
+      <div class="g-card"><div class="g-head"><b>🦌 Wild Prey Migration</b><span class="g-stats">1–2 lanes • 10s</span></div>Spawns neutral wild Sheep/Deer. Feed predators for XP &amp; trait buffs!</div>
+      <div class="g-card"><div class="g-head"><b>☀ Drought Heatwave</b><span class="g-stats">All lanes • 10s</span></div>Minor heat drain on unadapted ground units. <span class="mut">Forges: Thick Hide</span></div>
+    </div>
+
+    <div id="listEvoMut" class="guide-list" hidden>
+      <div id="discoveryPanel" class="disc-panel">
+        <div class="disc-head"><span>📖 DISCOVERY LOG</span><span id="discSummary" class="disc-count">0/16 Evos • 0/5 Muts</span></div>
+        <div id="discMuts" class="disc-grid" style="margin-bottom:5px"></div>
+        <div id="discEvos" class="disc-grid"></div>
+      </div>
+      <div class="g-card"><b>★ Slow Evolution (0 → 1 → 2):</b> Hard-earned! Needs <b>4 XP</b> → Stage 1 (Alpha/Veteran) &amp; <b>+5 XP (9 total)</b> → Stage 2 (Apex/Mythic). <i>Chaos: 1.35× XP</i>. Predators: +1 meal/KO. Heavy/Air: +1 KO/interrupt, +0.5 charge/tanked. Prey: +0.25/s grazing, +1.5 midline, +0.12/s rival half.</div>
+      <div class="g-card"><b>✨ Very Rare Wild Muts:</b> <span class="mut">2.5%</span> spawn in Standard/Classic (never first 3 cards), <span class="mut">6%</span> in Chaos. <b>Thorny</b> (Prey) poisons feasting predators &amp; cancels heal. <b>Frenzied</b> cuts eat time 45% &amp; +20% atk spd.</div>
+      <div class="g-card"><b>🧬 Rare Situation Sparks:</b> After <b>3.0s</b> exposure (2.0s Chaos): <span class="mut">3.5%/s</span> (20s team CD) in Standard; <span class="mut">9%/s</span> (10s CD) in Chaos. Max 1 adapting unit per team!</div>
+      <div class="g-card"><b>⏳ Adaptation Struggle (2.8s):</b> Unit trembles with swirling DNA orbiters, <span class="dn">-45% speed</span> &amp; <span class="dn">+20% dmg taken</span>. Kill it to trigger <b>INTERRUPTED!</b> Protect it for the Climax Burst!</div>
+      <div class="g-card"><b>💥 Breakthrough Climax:</b> 85ms hit-stop, shockwave knockback (28px), <span class="up">+25% HP heal</span> &amp; permanent trait: <b>Amphibious</b> (Flood/Mud), <b>Thick Hide</b> (Drought), or <b>Camo</b> (Dust/Grass).</div>
+      <div class="g-card"><b>Food-Chain Absorption (6.5s):</b> Eating a normal <b>Deer</b> grants <b>+SWIFT</b> (+45% spd, +20% atk). Eating a normal <b>Sheep</b> grants <b>+WOOL</b> (-35% dmg taken).</div>
+    </div>
+
+    <button id="closeGuide" class="cta" style="align-self:center;min-width:160px;padding:9px 16px">Resume</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // =========================================================================
+  // CONSTANTS & MODES
+  // =========================================================================
+  const W = 440, H = 700, L = 5, LW = W / L; // LW = 88
+  const TOP = 78, BOT = H - 78, R = 24, MAX_HP = 20;
+  const SWAP_CD = 4.5, TELEGRAPH_TIME = 2.2, MUTATE_STRUGGLE_DUR = 2.8, ABSORB_DUR = 6.5;
+  const STAMPEDE_TIME = 90;
+  const DISCOVERY_KEY = 'wild_clash_discovery_v1';
+  const MUT_META = [
+    { id: 'amphibious', name: 'Amphibious' },
+    { id: 'thickHide',  name: 'Thick Hide' },
+    { id: 'camo',       name: 'Camo Coat' },
+    { id: 'thorny',     name: 'Thorny' },
+    { id: 'frenzied',   name: 'Frenzied' }
+  ];
+  const AI_DIFFS = {
+    chill: { label: 'Chill', cdMin: 1.9,  cdMax: 2.7,  chaosMin: 1.2,  chaosMax: 1.7,  swapBias: 30, smartFocus: 0.45 },
+    smart: { label: 'Smart', cdMin: 1.35, cdMax: 1.95, chaosMin: 0.8,  chaosMax: 1.15, swapBias: 16, smartFocus: 0.88 },
+    apex:  { label: 'Apex',  cdMin: 0.95, cdMax: 1.4,  chaosMin: 0.58, chaosMax: 0.88, swapBias: 10, smartFocus: 1.0  }
+  };
+
+  const MODES = {
+    standard: {
+      label: 'Standard', cd: 1.5, goldRate: 0.07, wildMutRate: 0.025,
+      xpMult: 1.0, sitMin: 10, sitMax: 13, maxActive: 1, situations: true,
+      adaptMinExp: 3.0, adaptChance: 0.035, mutTeamCd: 20,
+      desc: 'Slow Evo (4/9 XP) • Ultra-rare Muts (2.5% Wild, 3.5%/s Spark)'
+    },
+    classic: {
+      label: 'Classic', cd: 1.5, goldRate: 0.07, wildMutRate: 0.025,
+      xpMult: 1.0, sitMin: 99, sitMax: 99, maxActive: 0, situations: false,
+      adaptMinExp: 99, adaptChance: 0, mutTeamCd: 99,
+      desc: 'Pure grassland duel • Slow Evo & ultra-rare 2.5% Wild Muts'
+    },
+    chaos: {
+      label: 'Chaos', cd: 1.05, goldRate: 0.14, wildMutRate: 0.06,
+      xpMult: 1.35, sitMin: 6, sitMax: 8, maxActive: 2, situations: true,
+      adaptMinExp: 2.0, adaptChance: 0.09, mutTeamCd: 10,
+      desc: '1.35× Evo XP • 6% Wild Muts • 9%/s Situation Sparks • Fast CD'
+    }
+  };
+  const ANIMALS = {
+    lion:     { name: 'Lion',     p: 4, hp: 12, s: 46,  c: '#f2a93b', role: 'predator' },
+    tiger:    { name: 'Tiger',    p: 3, hp: 10, s: 82,  c: '#f57c22', role: 'predator' },
+    croc:     { name: 'Croc',     p: 4, hp: 15, s: 36,  c: '#4f9d4a', role: 'predator' },
+    sheep:    { name: 'Sheep',    p: 1, hp: 6,  s: 54,  c: '#f7f4eb', role: 'prey', eatTime: 1.8 },
+    deer:     { name: 'Deer',     p: 2, hp: 7,  s: 96,  c: '#b87c4b', role: 'prey', eatTime: 2.5 },
+    elephant: { name: 'Elephant', p: 7, hp: 22, s: 30,  c: '#9aa7b8', role: 'heavy' },
+    rhino:    { name: 'Rhino',    p: 5, hp: 16, s: 48,  c: '#8d8478', role: 'heavy' },
+    eagle:    { name: 'Eagle',    p: 2, hp: 7,  s: 112, c: '#7a4a2b', role: 'air', flying: true }
+  };
+  // XP thresholds for stage 1 and stage 2 (Slow, hard-earned: 4.0 and 9.0 total)
+  const EVO_REQ = {
+    lion:     [4, 9],
+    tiger:    [4, 9],
+    croc:     [4, 9],
+    sheep:    [4, 9],
+    deer:     [4, 9],
+    elephant: [4, 9],
+    rhino:    [4, 9],
+    eagle:    [4, 9]
+  };
+  const ANIMAL_KEYS = Object.keys(ANIMALS);
+
+  const EVO_TITLES = {
+    lion:     ['LION', 'ALPHA LION!', 'APEX LION!'],
+    tiger:    ['TIGER', 'ALPHA TIGER!', 'APEX TIGER!'],
+    croc:     ['CROC', 'ALPHA CROC!', 'APEX CROC!'],
+    sheep:    ['SHEEP', 'RAM!', 'WAR RAM!'],
+    deer:     ['DEER', 'GREAT STAG!', 'ELDER STAG!'],
+    elephant: ['ELEPHANT', 'MAMMOTH!', 'ELDER MAMMOTH!'],
+    rhino:    ['RHINO', 'IRONCLAD!', 'JUGGERNAUT!'],
+    eagle:    ['EAGLE', 'STORM EAGLE!', 'TEMPEST EAGLE!']
+  };
+
+  const SITUATIONS = {
+    flood:   { id: 'flood',   name: 'FLASH FLOOD',   icon: '🌊', dur: 11, hint: 'Croc dominates • Forges Amphibious', color: '#3bb4e8', bg: 'rgba(30,130,195,0.34)', mut: 'amphibious' },
+    dust:    { id: 'dust',    name: 'DUST STORM',    icon: '🌪', dur: 9,  hint: 'Wind drag • Forges Camo',           color: '#e6b15c', bg: 'rgba(186,132,58,0.28)', mut: 'camo' },
+    grass:   { id: 'grass',   name: 'TALL GRASS',    icon: '🌿', dur: 11, hint: 'Ambush cover • Forges Camo',        color: '#2e9e56', bg: 'rgba(20,90,42,0.36)',   mut: 'camo' },
+    grazing: { id: 'grazing', name: 'GRAZING PATCH', icon: '🍀', dur: 12, hint: 'Heals prey & boosts Evo XP!',       color: '#9ee856', bg: 'rgba(155,220,65,0.24)', mut: null },
+    mud:     { id: 'mud',     name: 'MUDDY BOG',     icon: '🟤', dur: 11, hint: 'Slows ground • Forges Amphibious',  color: '#9c7248', bg: 'rgba(84,54,28,0.40)',   mut: 'amphibious' },
+    wild:    { id: 'wild',    name: 'WILD PREY',     icon: '🦌', dur: 10, hint: 'Neutral prey bounty in valley!',    color: '#ffce54', bg: 'rgba(255,206,84,0.16)', mut: null },
+    drought: { id: 'drought', name: 'DROUGHT',       icon: '☀',  dur: 10, hint: 'Heat drain • Forges Thick Hide',    color: '#ff9642', bg: 'rgba(235,130,45,0.22)', mut: 'thickHide' }
+  };
+  const SIT_KEYS = Object.keys(SITUATIONS);
+
+  // =========================================================================
+  // ZERO-ASSET PROCEDURAL WEB AUDIO SFX
+  // =========================================================================
+  const SFX = {
+    ctx: null, muted: false,
+    unlock() {
+      try {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      } catch (_) {}
+    },
+    tone(freq, dur, type = 'triangle', vol = 0.055, slide = 0, delay = 0) {
+      if (this.muted || !this.ctx) return;
+      try {
+        const t = this.ctx.currentTime + delay;
+        const o = this.ctx.createOscillator(), gn = this.ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(Math.max(30, freq), t);
+        if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
+        gn.gain.setValueAtTime(0.0001, t);
+        gn.gain.linearRampToValueAtTime(vol, t + 0.01);
+        gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(gn); gn.connect(this.ctx.destination);
+        o.start(t); o.stop(t + dur + 0.02);
+      } catch (_) {}
+    },
+    noise(dur, freq = 800, vol = 0.045) {
+      if (this.muted || !this.ctx) return;
+      try {
+        const len = Math.max(1, Math.floor(this.ctx.sampleRate * dur));
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = freq; flt.Q.value = 1.2;
+        const gn = this.ctx.createGain(), t = this.ctx.currentTime;
+        gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(flt); flt.connect(gn); gn.connect(this.ctx.destination); src.start(t);
+      } catch (_) {}
+    },
+    deploy(l)  { this.tone(240 + l * 35, 0.08, 'triangle', 0.055, 65); },
+    swap()     { this.noise(0.08, 1500, 0.045); this.tone(380, 0.06, 'sine', 0.035, 160); },
+    warn()     { this.tone(520, 0.14, 'triangle', 0.05, 90, 0); this.tone(660, 0.15, 'triangle', 0.045, 0, 0.13); },
+    splash()   { this.noise(0.24, 1700, 0.055); },
+    wind()     { this.noise(0.32, 420, 0.045); },
+    mud()      { this.tone(110, 0.16, 'sine', 0.06, -45); this.noise(0.12, 320, 0.04); },
+    chomp()    { this.noise(0.06, 650, 0.042); this.tone(160, 0.055, 'square', 0.025, -50); },
+    charge()   { this.tone(190, 0.14, 'sawtooth', 0.06, -90); this.noise(0.11, 480, 0.05); },
+    thud()     { this.tone(92, 0.16, 'sine', 0.09, -42); },
+    hit()      { this.tone(190 + Math.random() * 60, 0.05, 'triangle', 0.028, -60); },
+    screech()  { this.tone(1120, 0.16, 'sawtooth', 0.04, -680); },
+    evo(stage) {
+      const notes = stage >= 2 ? [523, 659, 784, 1046] : [440, 554, 659];
+      notes.forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.06, 0, i * 0.075));
+    },
+    mutTick(prog) {
+      this.tone(240 + prog * 460, 0.07, 'sine', 0.045, 70);
+      this.tone(480 + prog * 680, 0.05, 'triangle', 0.025, 40, 0.02);
+    },
+    mutCancel() {
+      this.tone(320, 0.18, 'sawtooth', 0.045, -180);
+      this.noise(0.14, 520, 0.035);
+    },
+    mutClimax(mut) {
+      // Deep sub-bass thump + bright rising harmonic arpeggio
+      this.tone(95, 0.34, 'sine', 0.11, -59);
+      const chord = mut === 'thickHide' ? [220, 330, 440, 554] : (mut === 'camo' ? [330, 494, 659, 880] : [294, 440, 587, 880]);
+      chord.forEach((f, i) => this.tone(f, 0.28, 'triangle', 0.055, 18, i * 0.055));
+      if (mut === 'amphibious') this.noise(0.32, 1900, 0.06);
+      else if (mut === 'thickHide') this.tone(165, 0.36, 'square', 0.04, -30, 0.04);
+      else if (mut === 'camo') this.noise(0.28, 900, 0.045);
+    },
+    wildSpawn(mut) {
+      if (mut === 'thorny') { this.noise(0.16, 2200, 0.045); this.tone(520, 0.16, 'triangle', 0.05, 180); }
+      else { this.tone(660, 0.1, 'sawtooth', 0.045, 320); this.tone(990, 0.14, 'triangle', 0.045, 120, 0.07); }
+    },
+    mutate()   { this.tone(360, 0.22, 'sine', 0.05, 620, 0); this.tone(880, 0.24, 'triangle', 0.045, 220, 0.06); },
+    poison()   { this.noise(0.18, 2600, 0.055); this.tone(175, 0.16, 'sawtooth', 0.05, -60); },
+    absorb()   { this.tone(540, 0.11, 'sine', 0.055, 280); },
+    discover() { this.tone(660, 0.1, 'triangle', 0.055, 0, 0); this.tone(880, 0.14, 'triangle', 0.055, 0, 0.08); this.tone(1174, 0.22, 'sine', 0.06, 0, 0.16); },
+    stampede() { this.tone(150, 0.35, 'sawtooth', 0.08, 60, 0); this.tone(220, 0.4, 'sawtooth', 0.07, 45, 0.12); this.tone(330, 0.48, 'triangle', 0.07, 0, 0.24); },
+    hurt()     { this.tone(145, 0.22, 'sawtooth', 0.075, -80); this.noise(0.12, 300, 0.05); },
+    win()      { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.24, 'triangle', 0.065, 0, i * 0.09)); }
+  };
+
+  // =========================================================================
+  // DOM & STATE
+  // =========================================================================
+  const cv = document.getElementById('c');
+  const g = cv.getContext('2d');
+  const menuEl = document.getElementById('menu');
+  const endEl = document.getElementById('endOverlay');
+  const guideEl = document.getElementById('guide');
+  const modeDescEl = document.getElementById('modeDesc');
+  const btnMute = document.getElementById('btnMute');
+  const clockEl = document.getElementById('matchClock');
+
+  let modeKey = 'standard';
+  let aiDiffKey = 'smart';
+  let unitSeq = 1;
+  let twoPlayer = false, playing = false, paused = false;
+  let lastTime = 0, animTime = 0, matchTime = 0, lastClockSec = -1, stampede = false, hitStop = 0, shake = 0;
+  let units = [], players = [], situations = [], particles = [], floats = [], rings = [], starbursts = [], swoops = [];
+  let arenaFlash = { color: '#2ff5d4', alpha: 0, maxLife: 0.45, life: 0 };
+  let ribbon = null; // { text, color, life, maxLife }
+  let blockedFlash = [0, 0, 0, 0, 0];
+  let baseFlash = [0, 0];
+  let laneControl = [-1, -1, -1, -1, -1];
+  let momentumCount = [0, 0];
+  let nextSitTimer = 7, aiTimer = 0.9;
+  let hoverLane = -1, hoverSide = 0;
+  const activePointers = new Map();
+  let stats = { kos: [0, 0], eats: [0, 0], evos: [0, 0], muts: [0, 0], peakMom: [0, 0] };
+  let discovery = { evos: {}, muts: {} };
+      y: TOP + 16 + Math.random() * (BOT - TOP - 32),
+      type: i % 5 === 0 ? 'flower' : 'grass',
+      c: ['#fff7b2', '#ffffff', '#ffd1e3'][i % 3],
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+
+  // =========================================================================
+  // HELPERS
+  // =========================================================================
+  function cfg() { return MODES[modeKey]; }
+  function loadDiscovery() {
+    try {
+      const raw = localStorage.getItem(DISCOVERY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          discovery.evos = parsed.evos && typeof parsed.evos === 'object' ? parsed.evos : {};
+          discovery.muts = parsed.muts && typeof parsed.muts === 'object' ? parsed.muts : {};
+        }
+      }
+    } catch (_) {}
+  }
+  function saveDiscovery() {
+    try { localStorage.setItem(DISCOVERY_KEY, JSON.stringify(discovery)); } catch (_) {}
+  }
+  function discoverEvo(k, stage, x, y) {
+    const key = `${k}_${stage}`;
+    if (discovery.evos[key]) return;
+    discovery.evos[key] = true;
+    saveDiscovery();
+    renderDiscoveryLog();
+    if (playing) { addFloat(x, y - 46, '📖 NEW EVO!', '#ffe87c', 11); SFX.discover(); }
+  }
+  function discoverMut(mut, x, y) {
+    if (!mut || discovery.muts[mut]) return;
+    discovery.muts[mut] = true;
+    saveDiscovery();
+    renderDiscoveryLog();
+    if (playing && x !== undefined) { addFloat(x, y - 58, '📖 NEW MUT!', '#5cf5e0', 11); SFX.discover(); }
+  }
+  function renderDiscoveryLog() {
+    const sumEl = document.getElementById('discSummary');
+    const mutEl = document.getElementById('discMuts');
+    const evoEl = document.getElementById('discEvos');
+    if (!sumEl || !mutEl || !evoEl) return;
+    const evoCount = Object.keys(discovery.evos).length;
+    const mutCount = Object.keys(discovery.muts).length;
+    sumEl.textContent = `${evoCount}/16 Evos • ${mutCount}/5 Muts`;
+    mutEl.innerHTML = MUT_META.map(m =>
+      `<span class="disc-chip ${discovery.muts[m.id] ? 'mut-found' : ''}">${discovery.muts[m.id] ? '✦ ' + m.name : '???'}</span>`
+    ).join('');
+    const chips = [];
+    for (const k of ANIMAL_KEYS) {
+      const s1 = !!discovery.evos[`${k}_1`];
+      const s2 = !!discovery.evos[`${k}_2`];
+      chips.push(`<span class="disc-chip ${(s1 || s2) ? 'found' : ''}">${ANIMALS[k].name}: ${s1 ? '★' : '☆'}${s2 ? '👑' : '·'}</span>`);
+    }
+    evoEl.innerHTML = chips.join('');
+  }
+  function formatClock(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60), r = s % 60;
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
+  }
+  function updateClockDOM(force = false) {
+    if (!clockEl) return;
+    const s = Math.floor(matchTime);
+    if (!force && s === lastClockSec) return;
+    lastClockSec = s;
+    clockEl.classList.toggle('stampede', stampede);
+    clockEl.textContent = stampede ? `🔥 STAMPEDE ${formatClock(matchTime)}` : `⏱ ${formatClock(matchTime)}`;
+  }
+  function randomCard(side = -1, drawnCount = 99) {
+    const k = ANIMAL_KEYS[(Math.random() * ANIMAL_KEYS.length) | 0];
+    const goldRate = cfg().goldRate + (stampede ? 0.1 : 0);
+    const gold = Math.random() < goldRate;
+    let wildMut = null;
+    const allowWild = modeKey === 'chaos' || drawnCount >= 3;
+    if (allowWild && Math.random() < cfg().wildMutRate) {
+      if (ANIMALS[k].role === 'prey') wildMut = 'thorny';
+      else wildMut = 'frenzied';
+    }
+    return { k, gold, mutation: wildMut };
+  }
+  function hasSit(lane, id) {
+    return situations.some(s => !s.telegraph && s.id === id && s.lanes.includes(lane));
+  }
+  function spawnParticles(x, y, color, count = 6, spd = 56) {
+    if (particles.length > 160) return;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, v = spd * (0.35 + Math.random() * 0.85);
+      particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 2 + Math.random() * 2.4, life: 0.3 + Math.random() * 0.25, maxLife: 0.55, color });
+    }
+  }
+  function spawnRing(x, y, color, maxR = 46) {
+    rings.push({ x, y, color, r: 10, maxR, life: 0.42, maxLife: 0.42 });
+  }
+  function addFloat(x, y, text, color = '#fff8e7', size = 11.5) {
+    if (floats.length > 24) floats.shift();
+    floats.push({ x, y, text, color, size, life: 0.9, maxLife: 0.9 });
+  }
+  function triggerHitStop(dur = 0.032, shakeAmt = 4.5) {
+    hitStop = Math.max(hitStop, dur);
+    shake = Math.max(shake, shakeAmt);
+  }
+  function grantEvoXP(u, amount) {
+    if (u.side === -1 || u.evoStage >= 2) return;
+    const xpMult = cfg().xpMult * (stampede ? 1.5 : 1.0);
+    u.evoXP += amount * xpMult;
+    const req = EVO_REQ[u.k][u.evoStage];
+    if (u.evoXP >= req) {
+      u.evoStage++;
+      stats.evos[u.side]++;
+      u.power = Math.round(u.power * (u.evoStage === 1 ? 1.28 : 1.25) * 10) / 10;
+      u.maxHp = Math.round(u.maxHp * (u.evoStage === 1 ? 1.3 : 1.28));
+      u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * 0.38));
+      if (u.k === 'sheep' || u.k === 'deer') {
+        u.power = Math.max(u.evoStage === 1 ? 3 : 4.5, u.power);
+        u.speed = u.k === 'sheep' ? 62 : 92;
+      }
+      if (u.k === 'tiger' && u.evoStage >= 2) u.ambushReady = true;
+      const lx = u.lane * LW + LW / 2;
+      spawnRing(lx, u.y, u.evoStage === 2 ? '#ffe25a' : '#ffcf48', 54);
+      spawnParticles(lx, u.y, '#ffe25a', 14, 92);
+      addFloat(lx, u.y - 30, EVO_TITLES[u.k][u.evoStage], '#ffe25a', 14.5);
+      discoverEvo(u.k, u.evoStage, lx, u.y);
+      SFX.evo(u.evoStage);
+      triggerHitStop(0.036, 5.5);
+    }
+  }
+  function triggerClimaxMutation(u, mut) {
+    if (u.mutation || u.side === -1) return;
+    u.mutation = mut;
+    u.mutating = null;
+    u.hazardExposure = 0;
+    stats.muts[u.side]++;
+    const lx = u.lane * LW + LW / 2;
+      spawnRing(lx, u.y, u.evoStage === 2 ? '#ffe25a' : '#ffcf48', 54);
+      spawnParticles(lx, u.y, '#ffe25a', 14, 92);
+      addFloat(lx, u.y - 30, EVO_TITLES[u.k][u.evoStage], '#ffe25a', 14.5);
+      SFX.evo(u.evoStage);
+      triggerHitStop(0.036, 5.5);
+    }
+  }
+  function triggerClimaxMutation(u, mut) {
+    if (u.mutation || u.side === -1) return;
+    u.mutation = mut;
+    u.mutating = null;
+    u.hazardExposure = 0;
+    stats.muts++;
+    const lx = u.lane * LW + LW / 2;
+    const labelMap = { amphibious: 'AMPHIBIOUS!', thickHide: 'THICK HIDE!', camo: 'CAMO COAT!' };
+    const colMap = { amphibious: '#2ff5d4', thickHide: '#ff9838', camo: '#b6ff5e' };
+    const flashCol = { amphibious: '#2ff5d4', thickHide: '#ffaa38', camo: '#a870ff' }[mut] || '#2ff5d4';
+    const col = colMap[mut] || '#2ff5d4';
+    if (mut === 'camo') u.camoAmbushReady = true;
+
+    // Vitality Surge heal (+25% max HP)
+    const heal = Math.max(2, Math.round(u.maxHp * 0.25));
+    u.hp = Math.min(u.maxHp, u.hp + heal);
+
+    // Tactical Knockback Pulse against nearby rival units in same lane
+    for (const v of units) {
+      if (v.lane === u.lane && v.side !== u.side && v.side !== -1 && Math.abs(v.y - u.y) <= 72) {
+        const pushDir = v.y < u.y ? -1 : 1;
+        v.y = Math.max(TOP, Math.min(BOT, v.y + pushDir * 28));
+        v.stunTimer = Math.max(v.stunTimer, 0.45);
+        v.flash = 0.25;
+      }
+    }
+
+    // Visual Climax: 85ms hit-stop, 8px shake, full-arena flash, starburst rays, dual shockwaves, 32 particles
+    triggerHitStop(0.085, 8);
+    arenaFlash = { color: flashCol, alpha: 0.42, life: 0.45, maxLife: 0.45 };
+    starbursts.push({ x: lx, y: u.y, color: col, life: 0.55, maxLife: 0.55, rot: Math.random() * Math.PI });
+    spawnRing(lx, u.y, col, 68);
+    spawnRing(lx, u.y, '#ffffff', 42);
+    const pColors = mut === 'amphibious' ? ['#2ff5d4', '#8ef8ff', '#ffffff'] : (mut === 'thickHide' ? ['#ff9838', '#ffe25a', '#70655c'] : ['#b6ff5e', '#c97bff', '#2e9e56']);
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2 + Math.random() * 0.2;
+      const v = 50 + Math.random() * 110;
+      particles.push({
+        x: lx, y: u.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        r: 2.2 + Math.random() * 2.8, life: 0.45 + Math.random() * 0.35, maxLife: 0.8,
+        color: pColors[i % pColors.length]
+      });
+    }
+    addFloat(lx, u.y - 30, labelMap[mut] || 'MUTATED!', col, 14);
+    addFloat(lx, u.y - 45, '+' + heal + ' HP', '#6eff8a', 11.5);
+    discoverMut(mut, lx, u.y);
+    ribbon = { text: `MUTATION! ${ANIMALS[u.k].name.toUpperCase()} → ${labelMap[mut].replace('!', '')}`, color: col, life: 1.9, maxLife: 1.9 };
+    SFX.mutClimax(mut);
+  }
+  function laneCounterInfo(card, side, lane) {
+    if (!card || lane < 0 || lane >= L) return null;
+    const enemies = units.filter(u => u.lane === lane && u.side !== side && u.side !== -1);
+    const allies = units.filter(u => u.lane === lane && u.side === side);
+    const wilds = units.filter(u => u.lane === lane && u.side === -1);
+    if (card.k === 'eagle' && enemies.some(e => e.eatingTargetId !== null)) return { good: true, tag: 'INTERRUPT!' };
+    if (enemies.some(e => e.mutating !== null)) return { good: true, tag: 'STOP MUT!' };
+    if (allies.some(a => a.mutating !== null) && (card.k === 'sheep' || card.k === 'elephant' || card.k === 'lion')) return { good: true, tag: 'PROTECT!' };
+    if (card.mutation === 'thorny' && enemies.some(e => ANIMALS[e.k].role === 'predator' && e.evoStage === 0)) return { good: true, tag: 'TRAP!' };
+    if (wilds.length > 0 && ANIMALS[card.k].role === 'predator') return { good: true, tag: 'FEAST!' };
+    if (hasSit(lane, 'grazing') && (card.k === 'sheep' || card.k === 'deer')) return { good: true, tag: 'EVO +XP' };
+    if ((hasSit(lane, 'flood') || hasSit(lane, 'mud')) && (card.k === 'croc' || card.mutation === 'amphibious')) return { good: true, tag: 'DOMINANT' };
+    if (hasSit(lane, 'grass') && (card.k === 'tiger' || card.k === 'lion' || card.mutation === 'camo')) return { good: true, tag: 'AMBUSH' };
+    if (hasSit(lane, 'drought') && card.mutation === 'thickHide') return { good: true, tag: 'SHIELD' };
+    if (allies.some(a => a.k === card.k)) return { good: true, tag: 'PACK x2' };
+    return null;
+  }
+  function laneMatchScore(k, mut, lane) {
+    let score = 0;
+    for (const s of situations) {
+      if (!s.lanes.includes(lane)) continue;
+      if (s.id === 'grazing' && (k === 'sheep' || k === 'deer')) score += 3;
+      if (s.id === 'wild' && ANIMALS[k].role === 'predator') score += 2.5;
+      if (s.id === 'flood') {
+        if (k === 'croc' || mut === 'amphibious') score += 2;
+        else if (!ANIMALS[k].flying) score -= 0.5; // slight penalty but can forge amphibious
+      }
+      if (s.id === 'mud') {
+        if (k === 'croc' || mut === 'amphibious') score += 2;
+      }
+      if (s.id === 'grass' && (k === 'tiger' || k === 'lion')) score += 2;
+      if (s.id === 'drought' && (mut === 'thickHide' || k === 'lion' || k === 'eagle')) score += 1.5;
+    }
+    return score;
+  }
+
+  // =========================================================================
+  // RESET & EVENT-DRIVEN DISPATCH
+  // =========================================================================
+  function reset() {
+    units = []; situations = []; particles = []; floats = []; rings = []; starbursts = []; swoops = [];
+    arenaFlash = { color: '#2ff5d4', alpha: 0, life: 0, maxLife: 0.45 };
+    ribbon = null;
+    matchTime = 0; lastClockSec = -1; stampede = false;
+    hoverLane = -1; activePointers.clear();
+    blockedFlash = [0, 0, 0, 0, 0];
+    baseFlash = [0, 0];
+    laneControl = [-1, -1, -1, -1, -1];
+    momentumCount = [0, 0];
+    hitStop = 0; shake = 0;
+    nextSitTimer = modeKey === 'chaos' ? 4.2 : 6.0;
+    const diff = AI_DIFFS[aiDiffKey];
+    aiTimer = modeKey === 'chaos' ? diff.chaosMin : diff.cdMin * 0.7;
+    stats = { kos: [0, 0], eats: [0, 0], evos: [0, 0], muts: [0, 0], peakMom: [0, 0] };
+    players = [
+      { dir: -1, hp: MAX_HP, cd: 0, cdMax: cfg().cd, swapCd: 0, swapPop: 0, cdFlash: 0, mutCd: 0, drawn: 2, next: randomCard(0, 0), after: randomCard(0, 1) },
+      { dir: 1,  hp: MAX_HP, cd: 0, cdMax: cfg().cd, swapCd: 0, swapPop: 0, cdFlash: 0, mutCd: 0, drawn: 2, next: randomCard(1, 0), after: randomCard(1, 1) }
+    ];
+    updateClockDOM(true);
+  }
+
+  function dispatchAction(evt) {
+    if (!playing || paused || !evt) return false;
+    const action = evt.action || evt.type;
+    if (action === 'swap') return handleSwap(evt.side);
+    if (action === 'send') return handleSend(evt.side, evt.lane);
+    return false;
+  }
+
+  function handleSwap(side) {
+    const p = players[side];
+    if (p.swapCd > 0) return false;
+    const tmp = p.next; p.next = p.after; p.after = tmp;
+    p.swapCd = SWAP_CD; p.swapPop = 1;
+    SFX.swap();
+    return true;
+  }
+
+  function handleSend(side, lane) {
+    const p = players[side];
+    if (lane < 0 || lane >= L || p.cd > 0) return false;
+    const spawnY = side === 0 ? BOT : TOP;
+    if (units.some(u => u.lane === lane && u.side === side && Math.abs(u.y - spawnY) < R * 1.85)) {
+      blockedFlash[lane] = 0.25;
+      return false;
+    }
+
+    const card = p.next;
+    const base = ANIMALS[card.k];
+    const mult = card.gold ? 2 : 1;
+    const u = {
+      id: unitSeq++, side, lane, y: spawnY, k: card.k, gold: card.gold,
+      evoStage: 0, evoXP: 0, midlineAwarded: false, tankDmgAcc: 0,
+      mutation: card.mutation || null,
+      hazardExposure: 0, mutating: null,
+      absorbed: null, // { type: 'swift'|'wool', t: 6.5 }
+      camoAmbushReady: false,
+      power: base.p * mult, hp: base.hp * mult, maxHp: base.hp * mult, speed: base.s,
+      atkCd: 0.28, stunTimer: 0, heatTick: 0.9, rechargeCd: 3.4, slowTimer: 0,
+      ambushReady: card.k === 'tiger', chargeReady: card.k === 'rhino',
+      eatingTargetId: null, eatenById: null, eatProgress: 0, eatDuration: 0, chompTimer: 0,
+      lunge: 0, flash: 0, weakened: false, packCount: 1, wobble: Math.random() * Math.PI * 2,
+      wildLife: 0, fleeing: false, rippleTimer: 0
+    };
+    units.push(u);
+
+    const lx = lane * LW + LW / 2;
+    if (card.mutation) {
+      // Compact spawn flare for ultra-rare wild mutated card
+      const wc = card.mutation === 'thorny' ? '#c45cff' : '#ff6b3d';
+      spawnRing(lx, spawnY, wc, 44);
+      spawnParticles(lx, spawnY, wc, 16, 78);
+      shake = Math.max(shake, 3);
+      addFloat(lx, spawnY + (side === 0 ? -28 : 28), card.mutation === 'thorny' ? 'RARE THORNY!' : 'RARE FRENZIED!', wc, 12.5);
+      discoverMut(card.mutation, lx, spawnY);
+      SFX.wildSpawn(card.mutation);
+    } else if (card.k === 'elephant') SFX.thud();
+    else SFX.deploy(lane);
+
+    // Eagle dive: weakens front enemy AND interrupts any feasting enemy predator
+    if (card.k === 'eagle') {
+      SFX.screech();
+      const enemies = units.filter(v => v.lane === lane && v.side !== side && v.side !== -1)
+        .sort((a, b) => side === 0 ? b.y - a.y : a.y - b.y);
+      const feaster = enemies.find(e => e.eatingTargetId !== null);
+      const target = feaster || enemies[0];
+      if (target) {
+        const drop = (card.gold ? 6 : 3);
+        const wasFeasting = target.eatingTargetId !== null;
+        swoops.push({ x0: lx, y0: spawnY, x1: lx, y1: target.y, life: 0.3, maxLife: 0.3, side, interrupt: wasFeasting, gold: card.gold });
+        target.power = Math.max(1, target.power - drop);
+        target.weakened = true;
+        target.flash = 0.24;
+        spawnParticles(lx, target.y, '#ffc531', 9, 76);
+
+        if (wasFeasting) {
+          const victim = units.find(v => v.id === target.eatingTargetId);
+          target.eatingTargetId = null; target.eatProgress = 0;
+          target.stunTimer = 0.95;
+          target.hp -= (card.gold ? 5 : 3);
+          target.y += (side === 0 ? -24 : 24);
+          if (victim) {
+            victim.eatenById = null;
+            if (victim.hp / victim.maxHp > 0.22) victim.y += (side === 0 ? -22 : 22);
+            else victim.hp = 0;
+          }
+          addFloat(lx, target.y - 24, 'INTERRUPT!', '#ffdf4d', 12.5);
+          triggerHitStop(0.036, 5);
+          grantEvoXP(u, 1.0);
+        } else {
+          addFloat(lx, target.y - 22, 'SWOOP -' + drop, '#ffd84d', 11);
+          grantEvoXP(u, 0.75);
+        }
+        if (target.hp <= 0) {
+          stats.kos[side]++;
+          grantEvoXP(u, 1.0);
+        }
+      }
+    }
+
+    const baseCd = cfg().cd * (stampede ? 0.72 : 1.0);
+    p.cd = baseCd; p.cdMax = baseCd;
+    if (card.k === 'sheep') {
+      p.cd = Math.max(0.25, p.cd - 0.45);
+      p.cdFlash = 0.45;
+      addFloat(lx, spawnY + (side === 0 ? -10 : 10), '-0.45s CD', '#6eff8a', 11);
+    }
+    p.drawn++;
+    p.next = p.after; p.after = randomCard(side, p.drawn);
+    return true;
+  }
+
+  // =========================================================================
+  // DYNAMIC SITUATIONS SPAWNER
+  // =========================================================================
+  function queueSituation() {
+    if (!cfg().situations || situations.length >= cfg().maxActive) return;
+    const activeIds = new Set(situations.map(s => s.id));
+    const choices = SIT_KEYS.filter(k => !activeIds.has(k));
+    const id = choices[(Math.random() * choices.length) | 0] || SIT_KEYS[0];
+    const def = SITUATIONS[id];
+
+    let lanes = [];
+    if (id === 'dust' || id === 'drought') {
+      lanes = [0, 1, 2, 3, 4];
+    } else if (id === 'flood') {
+      const start = (Math.random() * 4) | 0;
+      lanes = Math.random() < 0.7 ? [start, start + 1] : [start];
+    } else if (id === 'wild' || id === 'grass' || id === 'grazing' || id === 'mud') {
+      const a = (Math.random() * L) | 0;
+      if (Math.random() < 0.65) {
+        const b = (a + 1 + ((Math.random() * 3) | 0)) % L;
+        lanes = [a, b].sort((x, y) => x - y);
+      } else lanes = [a];
+    }
+
+    situations.push({ id, lanes, def, telegraph: true, timer: TELEGRAPH_TIME, maxDur: def.dur, activeDur: def.dur });
+    SFX.warn();
+  }
+
+  function activateSituation(s) {
+    s.telegraph = false; s.timer = s.activeDur;
+    if (s.id === 'flood') SFX.splash();
+    else if (s.id === 'dust') SFX.wind();
+    else if (s.id === 'mud') SFX.mud();
+    else if (s.id === 'wild') {
+      s.lanes.forEach((lane, idx) => {
+        const kind = Math.random() < 0.55 ? 'sheep' : 'deer';
+        const base = ANIMALS[kind];
+        units.push({
+          id: unitSeq++, side: -1, lane, y: H / 2 + (idx === 0 ? -18 : 18),
+          k: kind, gold: false, evoStage: 0, evoXP: 0, midlineAwarded: true, tankDmgAcc: 0,
+          mutation: null, hazardExposure: 0, mutating: null, absorbed: null, camoAmbushReady: false,
+          power: base.p, hp: base.hp, maxHp: base.hp, speed: base.s,
+          atkCd: 1, stunTimer: 0, heatTick: 1, rechargeCd: 9, slowTimer: 0,
+          ambushReady: false, chargeReady: false,
+          eatingTargetId: null, eatenById: null, eatProgress: 0, eatDuration: 0, chompTimer: 0,
+          lunge: 0, flash: 0, weakened: false, packCount: 1, wobble: idx * Math.PI,
+          wildLife: 11, fleeing: false, rippleTimer: 0
+        });
+        addFloat(lane * LW + LW / 2, H / 2 - 26, 'WILD ' + kind.toUpperCase() + '!', '#ffce54', 11.5);
+      });
+    }
+  }
+
+  // =========================================================================
+  // SMART AI (SWAPS, BAITS, GRAZING EVO, MUTATION FORGING, INTERRUPTS)
+  // =========================================================================
+  function runAI() {
+    const p = players[1];
+    if (p.cd > 0) return;
+    const diff = AI_DIFFS[aiDiffKey];
+
+    // Chill AI occasionally plays simply instead of optimal counter heuristics
+    if (Math.random() > diff.smartFocus) {
+      const threat = units.filter(u => u.side === 0).sort((a, b) => a.y - b.y)[0];
+      const pick = (threat && Math.random() < 0.6) ? threat.lane : ((Math.random() * L) | 0);
+      dispatchAction({ side: 1, action: 'send', lane: pick });
+      return;
+    }
+
+    function scoreCardLane(card, l) {
+      if (units.some(u => u.lane === l && u.side === 1 && Math.abs(u.y - TOP) < R * 1.85)) return -999;
+      let sc = Math.random() * 7 + laneMatchScore(card.k, card.mutation, l) * 16;
+      const enemies = units.filter(u => u.lane === l && u.side === 0);
+      const allies = units.filter(u => u.lane === l && u.side === 1);
+      const wilds = units.filter(u => u.lane === l && u.side === -1);
+
+      if (allies.some(a => a.k === card.k)) sc += 12;
+      if (wilds.length > 0 && ANIMALS[card.k].role === 'predator') sc += 32;
+      if (hasSit(l, 'grazing') && (card.k === 'sheep' || card.k === 'deer')) sc += 26;
+
+      if (enemies.length > 0) {
+        const closest = enemies.reduce((a, b) => a.y < b.y ? a : b);
+        const urgency = Math.max(0, (BOT - closest.y) / (BOT - TOP));
+        sc += 18 + urgency * 36;
+        // Mutation-aware AI: focus-fire adapting enemies!
+        if (enemies.some(e => e.mutating !== null)) {
+          if (card.k === 'tiger' || card.k === 'rhino' || card.k === 'eagle' || card.gold) sc += 44;
+          else sc += 22;
+        }
+        if (card.k === 'eagle' && enemies.some(e => e.eatingTargetId !== null)) sc += 52;
+        if (card.mutation === 'thorny' && enemies.some(e => ANIMALS[e.k].role === 'predator' && e.evoStage === 0)) sc += 34;
+        if (ANIMALS[card.k].role === 'predator' && enemies.some(e => ANIMALS[e.k].role === 'prey' && e.evoStage === 0 && e.mutation !== 'thorny')) sc += 30;
+        if (enemies.some(e => e.eatingTargetId !== null) && (ANIMALS[card.k].role === 'heavy' || card.gold)) sc += 30;
+      } else if (allies.length === 0 && (card.k === 'deer' || card.k === 'tiger')) {
+        sc += 18;
+      }
+      // Protect own adapting unit with a blocker
+      if (allies.some(a => a.mutating !== null) && (card.k === 'sheep' || card.k === 'elephant' || card.k === 'lion')) {
+        sc += 38;
+      }
+      return sc;
+    }
+
+    let b1 = { l: 0, s: -999 }, b2 = { l: 0, s: -999 };
+    for (let l = 0; l < L; l++) {
+      const s1 = scoreCardLane(p.next, l), s2 = scoreCardLane(p.after, l);
+      if (s1 > b1.s) b1 = { l, s: s1 };
+      if (s2 > b2.s) b2 = { l, s: s2 };
+    }
+    if (p.swapCd <= 0 && b2.s > b1.s + diff.swapBias) {
+      dispatchAction({ side: 1, action: 'swap' });
+      dispatchAction({ side: 1, action: 'send', lane: b2.l });
+    } else if (b1.s > -900) {
+      dispatchAction({ side: 1, action: 'send', lane: b1.l });
+    }
+  }
+
+  // =========================================================================
+  // SIMULATION STEP
+  // =========================================================================
+  function step(dt) {
+    animTime += dt;
+    matchTime += dt;
+    if (!stampede && matchTime >= STAMPEDE_TIME) {
+      stampede = true;
+      arenaFlash = { color: '#ff7b3b', alpha: 0.45, life: 0.6, maxLife: 0.6 };
+      shake = 6;
+      ribbon = { text: '🔥 STAMPEDE! FAST CD • +GOLD • 1.5× EVO', color: '#ff9642', life: 2.8, maxLife: 2.8 };
+      SFX.stampede();
+      updateClockDOM(true);
+    } else {
+      updateClockDOM(false);
+    }
+    shake = Math.max(0, shake - dt * 22);
+    baseFlash[0] = Math.max(0, baseFlash[0] - dt);
+    baseFlash[1] = Math.max(0, baseFlash[1] - dt);
+    for (let i = 0; i < L; i++) blockedFlash[i] = Math.max(0, blockedFlash[i] - dt);
+    rings = rings.filter(r => { r.life -= dt; r.r = r.maxR * (1 - r.life / r.maxLife); return r.life > 0; });
+    starbursts = starbursts.filter(sb => { sb.life -= dt; sb.rot += dt * 1.4; return sb.life > 0; });
+    swoops = swoops.filter(sw => { sw.life -= dt; return sw.life > 0; });
+    if (arenaFlash.life > 0) { arenaFlash.life -= dt; arenaFlash.alpha = 0.42 * Math.max(0, arenaFlash.life / arenaFlash.maxLife); }
+    if (ribbon) { ribbon.life -= dt; if (ribbon.life <= 0) ribbon = null; }
+
+    if (hitStop > 0) { hitStop = Math.max(0, hitStop - dt); return; }
+
+    // Situations lifecycle
+    if (cfg().situations) {
+      nextSitTimer -= dt;
+      if (nextSitTimer <= 0 && situations.length < cfg().maxActive) {
+        queueSituation();
+        nextSitTimer = cfg().sitMin + Math.random() * (cfg().sitMax - cfg().sitMin);
+      }
+      situations = situations.filter(s => {
+        s.timer -= dt;
+        if (s.telegraph && s.timer <= 0) { activateSituation(s); return true; }
+        return s.timer > 0;
+      });
+    }
+
+    // Cooldown ticks (Territory Momentum >= 3 lanes gives +18% CD speed)
+    players.forEach((p, i) => {
+      const rate = momentumCount[i] >= 3 ? 1.18 : 1.0;
+      p.cd = Math.max(0, p.cd - dt * rate);
+      p.swapCd = Math.max(0, p.swapCd - dt);
+      p.swapPop = Math.max(0, p.swapPop - dt * 6);
+      p.cdFlash = Math.max(0, p.cdFlash - dt);
+      p.mutCd = Math.max(0, p.mutCd - dt);
+    });
+
+    // Per-unit timers, evolution triggers & rare mutation progression
+    for (const u of units) {
+      u.stunTimer = Math.max(0, u.stunTimer - dt);
+      u.slowTimer = Math.max(0, u.slowTimer - dt);
+      u.lunge = Math.max(0, u.lunge - dt * 6);
+      u.flash = Math.max(0, u.flash - dt);
+      u.wobble += dt * 7;
+
+      // Decay Food-Chain absorbed trait
+      if (u.absorbed) {
+        u.absorbed.t -= dt;
+        if (u.absorbed.t <= 0) u.absorbed = null;
+      }
+
+      // Wild neutral prey timeout if not being eaten
+      if (u.side === -1 && !u.eatenById) {
+        u.wildLife -= dt;
+        if (u.wildLife <= 0) u.fleeing = true;
+      }
+
+      // Clear stale eating links if predator/prey died or separated
+      if (u.eatenById !== null) {
+        const pred = units.find(v => v.id === u.eatenById);
+        if (!pred || pred.hp <= 0 || pred.eatingTargetId !== u.id) u.eatenById = null;
+      }
+      if (u.eatingTargetId !== null) {
+        const prey = units.find(v => v.id === u.eatingTargetId);
+        if (!prey || prey.hp <= 0 || prey.lane !== u.lane || Math.abs(prey.y - u.y) > R * 2.8) {
+          u.eatingTargetId = null;
+          u.eatProgress = 0;
+        }
+      }
+
+      // Prey midline crossing evolution trigger (+1.5 XP once; +0.12 XP/s in rival half)
+      if (u.side !== -1 && (u.k === 'sheep' || u.k === 'deer')) {
+        const inRivalHalf = (u.side === 0 && u.y < H / 2) || (u.side === 1 && u.y > H / 2);
+        if (inRivalHalf) {
+          if (!u.midlineAwarded) { u.midlineAwarded = true; grantEvoXP(u, 1.5); }
+          grantEvoXP(u, 0.12 * dt);
+        }
+      }
+
+      // Lush Grazing Patch heals Sheep/Deer & grants slow Evo XP (+0.25/s)
+      if (hasSit(u.lane, 'grazing') && !u.eatenById && (u.k === 'sheep' || u.k === 'deer')) {
+        u.hp = Math.min(u.maxHp, u.hp + 1.4 * dt);
+        grantEvoXP(u, 0.25 * dt);
+      }
+
+      // Drought Heatwave minor drain on unadapted ground units
+      if (hasSit(u.lane, 'drought') && u.side !== -1 && !ANIMALS[u.k].flying && u.mutation !== 'thickHide') {
+        u.heatTick -= dt;
+        if (u.heatTick <= 0) {
+          u.heatTick = 1.4;
+          u.hp = Math.max(1, u.hp - 1);
+          addFloat(u.lane * LW + LW / 2, u.y - 16, '-1 ☀', '#ff9642', 10);
+        }
+      }
+
+      // Active Mutation Struggle (2.8s build-up: Phase A)
+      if (u.mutating) {
+        const m = u.mutating;
+        m.t += dt;
+        const prog = Math.min(1, m.t / m.dur);
+        const lx = u.lane * LW + LW / 2;
+        const pulseInterval = prog > 0.65 ? 0.22 : 0.55;
+        if (m.t - m.lastPulse >= pulseInterval) {
+          m.lastPulse = m.t;
+          const pCol = m.type === 'amphibious' ? '#2ff5d4' : (m.type === 'thickHide' ? '#ff9838' : '#b6ff5e');
+          spawnRing(lx, u.y, pCol, 34 + prog * 18);
+          SFX.mutTick(prog);
+        }
+        // Imploding gather particles pulling inward
+        if (Math.random() < (0.35 + prog * 0.45)) {
+          const a = Math.random() * Math.PI * 2, dist = 32 + Math.random() * 14;
+          const pCol = m.type === 'amphibious' ? '#2ff5d4' : (m.type === 'thickHide' ? '#ff9838' : '#c97bff');
+          particles.push({
+            x: lx + Math.cos(a) * dist, y: u.y + Math.sin(a) * dist,
+            vx: -Math.cos(a) * dist * 2.2, vy: -Math.sin(a) * dist * 2.2,
+            r: 2.0, life: 0.36, maxLife: 0.36, color: pCol
+          });
+        }
+        if (m.t >= m.dur) {
+          triggerClimaxMutation(u, m.type);
+        }
+      } else if (!u.mutation && u.side !== -1 && !ANIMALS[u.k].flying && cfg().situations) {
+        // Rare Situation Spark roll (requires exposure + team cooldown + max 1 adapting per team)
+        let targetMut = null;
+        if (hasSit(u.lane, 'flood') || hasSit(u.lane, 'mud')) targetMut = 'amphibious';
+        else if (hasSit(u.lane, 'drought')) targetMut = 'thickHide';
+        else if (hasSit(u.lane, 'dust') || hasSit(u.lane, 'grass')) targetMut = 'camo';
+        if (targetMut) {
+          u.hazardExposure += dt;
+          const p = players[u.side];
+          const teamBusy = units.some(v => v.side === u.side && v.mutating !== null);
+          if (u.hazardExposure >= cfg().adaptMinExp && p.mutCd <= 0 && !teamBusy) {
+            if (Math.random() < dt * cfg().adaptChance) {
+              u.mutating = { type: targetMut, t: 0, dur: MUTATE_STRUGGLE_DUR, lastPulse: 0 };
+              p.mutCd = cfg().mutTeamCd;
+              addFloat(u.lane * LW + LW / 2, u.y - 30, 'ADAPTING...', '#2ff5d4', 11.5);
+              SFX.mutTick(0);
+            }
+          }
+        } else {
+          u.hazardExposure = Math.max(0, u.hazardExposure - dt * 0.5);
+        }
+      }
+
+      // Amphibious water ripple rings
+      if (u.mutation === 'amphibious' && (hasSit(u.lane, 'flood') || hasSit(u.lane, 'mud'))) {
+        u.rippleTimer -= dt;
+        if (u.rippleTimer <= 0) {
+          u.rippleTimer = 0.7;
+          spawnRing(u.lane * LW + LW / 2, u.y, 'rgba(110,245,255,0.65)', 30);
+        }
+      }
+    }
+
+    // Per-lane resolution
+    let ctrl0 = 0, ctrl1 = 0;
+    for (let l = 0; l < L; l++) {
+      const laneUnits = units.filter(u => u.lane === l && !u.fleeing).sort((a, b) => b.y - a.y);
+      const mid = H / 2;
+
+      const u0Lead = laneUnits.filter(u => u.side === 0).sort((a, b) => a.y - b.y)[0];
+      const u1Lead = laneUnits.filter(u => u.side === 1).sort((a, b) => b.y - a.y)[0];
+      if (u0Lead && (!u1Lead || (mid - u0Lead.y) > (u1Lead.y - mid)) && u0Lead.y < mid - 10) {
+        laneControl[l] = 0; ctrl0++;
+      } else if (u1Lead && u1Lead.y > mid + 10) {
+        laneControl[l] = 1; ctrl1++;
+      } else laneControl[l] = -1;
+
+      if (laneUnits.length === 0) continue;
+
+      for (const u of laneUnits) {
+        u.packCount = u.side === -1 ? 1 : laneUnits.filter(v => v.side === u.side && v.k === u.k).length;
+      }
+
+      const flood = hasSit(l, 'flood'), dust = hasSit(l, 'dust'), grass = hasSit(l, 'grass'), mud = hasSit(l, 'mud');
+      const lionPush = [1, 1], lionAtkSpd = [1, 1];
+      for (const s of [0, 1]) {
+        const bestLion = laneUnits.filter(u => u.side === s && u.k === 'lion').sort((a, b) => b.evoStage - a.evoStage)[0];
+        if (bestLion) {
+          lionPush[s] = bestLion.evoStage === 2 ? 1.55 : (bestLion.evoStage === 1 ? 1.4 : 1.25);
+          if (bestLion.evoStage === 2) lionAtkSpd[s] = 1.2;
+        }
+      }
+
+      const groups = [];
+      for (const u of laneUnits) {
+        const G = groups[groups.length - 1], prev = G && G[G.length - 1];
+        if (prev && prev.y - u.y <= R * 2 + 3) G.push(u);
+        else groups.push([u]);
+      }
+
+      const lx = l * LW + LW / 2;
+      for (const G of groups) {
+        const has0 = G.some(u => u.side === 0);
+        const has1 = G.some(u => u.side === 1);
+        const hasN = G.some(u => u.side === -1);
+
+        if ((has0 && has1) || ((has0 || has1) && hasN)) {
+          let fA = null, fB = null;
+          for (let i = 0; i < G.length - 1; i++) {
+            if (G[i].side !== G[i + 1].side) { fA = G[i]; fB = G[i + 1]; break; }
+          }
+
+          let activeEat = false;
+          if (fA && fB) {
+            const rA = ANIMALS[fA.k].role, rB = ANIMALS[fB.k].role;
+            let pred = null, prey = null;
+            // Evolved prey (Ram / Great Stag) CANNOT be pinned or eaten!
+            if (rA === 'predator' && fA.side !== -1 && rB === 'prey' && fB.evoStage === 0 && fA.stunTimer <= 0) { pred = fA; prey = fB; }
+            else if (rB === 'predator' && fB.side !== -1 && rA === 'prey' && fA.evoStage === 0 && fB.stunTimer <= 0) { pred = fB; prey = fA; }
+
+            if (pred && prey) {
+              activeEat = true;
+              if (pred.eatingTargetId !== prey.id) {
+                pred.eatingTargetId = prey.id; prey.eatenById = pred.id;
+                pred.eatProgress = 0;
+                let dur = ANIMALS[prey.k].eatTime;
+                if (pred.gold) dur *= 0.85;
+                if (pred.mutation === 'frenzied') dur *= 0.55;
+                if (pred.k === 'croc' && pred.evoStage === 1) dur *= 0.7;
+                if (pred.k === 'croc' && pred.evoStage >= 2) dur *= 0.5;
+                pred.eatDuration = dur; pred.chompTimer = 0.08;
+                addFloat(lx, (pred.y + prey.y) / 2, 'FEASTING', '#ff9d42', 11);
+              }
+              pred.eatProgress += dt / pred.eatDuration;
+              pred.chompTimer -= dt;
+              prey.hp = Math.max(1, Math.ceil(prey.maxHp * (1 - pred.eatProgress)));
+
+              if (pred.chompTimer <= 0) {
+                pred.chompTimer = 0.34; pred.lunge = 1; prey.flash = 0.14;
+                if (prey.mutation === 'thorny') {
+                  pred.hp -= 1.2;
+                  spawnParticles(lx, pred.y, '#c45cff', 5, 48);
+                  SFX.poison();
+                } else {
+                  spawnParticles(lx, prey.y, prey.k === 'sheep' ? '#fff' : '#d99b52', 4, 46);
+                  SFX.chomp();
+                }
+              }
+
+              if (pred.eatProgress >= 1) {
+                prey.hp = 0;
+                pred.eatingTargetId = null; pred.eatProgress = 0;
+                stats.eats[pred.side]++;
+                if (prey.mutation === 'thorny') {
+                  // Thorny trap card: burst damage, stagger, NO heal, NO food-chain buff!
+                  const burst = Math.round(pred.maxHp * 0.28);
+                  pred.hp -= burst;
+                  pred.stunTimer = 0.65;
+                  spawnParticles(lx, pred.y, '#c45cff', 14, 85);
+                  addFloat(lx, pred.y - 24, 'POISONED! -' + burst, '#d978ff', 12.5);
+                  SFX.poison();
+                  triggerHitStop(0.032, 4.5);
+                } else {
+                  const heal = Math.round(pred.maxHp * 0.2);
+                  pred.hp = Math.min(pred.maxHp, pred.hp + heal);
+                  addFloat(lx, pred.y - 22, '+' + heal + ' HP', '#6eff8a', 11.5);
+                  // Food-Chain Trait Absorption (6.5s)
+                  if (prey.k === 'deer') {
+                    pred.absorbed = { type: 'swift', t: ABSORB_DUR };
+                    addFloat(lx, pred.y - 36, '+SWIFT!', '#69e8ff', 12);
+                    SFX.absorb();
+                  } else if (prey.k === 'sheep') {
+                    pred.absorbed = { type: 'wool', t: ABSORB_DUR };
+                    addFloat(lx, pred.y - 36, '+WOOL!', '#fff8e7', 12);
+                    SFX.absorb();
+                  }
+                  if (pred.k === 'tiger' && pred.evoStage >= 2) pred.ambushReady = true;
+                  grantEvoXP(pred, 1.0);
+                }
+              }
+            } else if (fA.side !== -1 && fB.side !== -1) {
+              // Head-to-head combat
+              for (const [att, def] of [[fA, fB], [fB, fA]]) {
+                if (att.hp <= 0 || def.hp <= 0 || att.stunTimer > 0) continue;
+                let atkRate = att.packCount >= 2 ? 1.18 : 1.0;
+                atkRate *= lionAtkSpd[att.side];
+                if (att.mutation === 'frenzied') atkRate *= 1.2;
+                if (att.absorbed && att.absorbed.type === 'swift') atkRate *= 1.2;
+                if (att.slowTimer > 0) atkRate *= 0.65;
+
+                // Juggernaut Rhino periodic mini-recharge
+                if (att.k === 'rhino' && att.evoStage >= 2 && !att.chargeReady) {
+                  att.rechargeCd -= dt;
+                  if (att.rechargeCd <= 0) { att.chargeReady = true; att.rechargeCd = 3.4; }
+                }
+
+                att.atkCd -= dt * atkRate;
+                if (att.atkCd <= 0) {
+                  att.atkCd = 0.56; att.lunge = 1; def.flash = 0.14;
+                  let dmg = att.power * lionPush[att.side] * 0.55;
+
+                  // Evolved Great Stag / Elder Stag bonus vs predators
+                  if (att.k === 'deer' && att.evoStage >= 1 && ANIMALS[def.k].role === 'predator') dmg *= 1.45;
+                  if (att.ambushReady || att.camoAmbushReady) {
+                    const isCamo = att.camoAmbushReady;
+                    att.ambushReady = false; att.camoAmbushReady = false;
+                    dmg *= isCamo ? 1.8 : 1.75;
+                    addFloat(lx, def.y - 22, 'AMBUSH!', isCamo ? '#8ef564' : '#ff9233', 11.5);
+                  }
+                  let isRhino = false;
+                  if (att.chargeReady || (att.k === 'sheep' && att.evoStage >= 1 && Math.random() < 0.35)) {
+                    isRhino = att.chargeReady;
+                    if (isRhino) att.chargeReady = false;
+                    const kb = (def.k === 'croc' && def.evoStage >= 2) ? 0 : (isRhino ? (att.evoStage >= 1 ? 26 : 19) : (att.evoStage >= 2 ? 15 : 10));
+                    def.y += (att.side === 0 ? -kb : kb);
+                    if (isRhino) { def.stunTimer = att.evoStage >= 1 ? 0.45 : 0.32; dmg *= 1.45; SFX.charge(); addFloat(lx, def.y - 22, 'CHARGE!', '#ffe066', 12); triggerHitStop(0.032, 4.5); }
+                    else { addFloat(lx, def.y - 20, 'RAM!', '#ffe066', 11); }
+                  } else if (att.k === 'elephant' && att.evoStage >= 2) {
+                    def.slowTimer = 1.6;
+                    spawnRing(lx, def.y, '#e6d8a8', 34);
+                    SFX.thud();
+                  } else if (att.gold && def.gold) {
+                    triggerHitStop(0.028, 3.5); SFX.hit();
+                  } else if (att.k === 'elephant') SFX.thud();
+                  else SFX.hit();
+
+                  // Vulnerability modifiers
+                  if (def.eatingTargetId !== null && !grass) dmg *= 1.35;
+                  if (def.mutating) dmg *= 1.2; // Struggle vulnerability (+20% dmg taken)
+                  if (def.mutation === 'thickHide') dmg *= 0.7;
+                  if (def.absorbed && def.absorbed.type === 'wool') dmg *= 0.65;
+
+                  const finalDmg = Math.max(1, Math.round(dmg));
+                  def.hp -= finalDmg;
+                  spawnParticles(lx, (att.y + def.y) / 2, '#ffe066', 4, 50);
+                  addFloat(lx + (Math.random() * 16 - 8), def.y - 12, '-' + finalDmg, '#fff8e7', 10.5);
+
+                  // Evolved thorny prey recoils melee attackers
+                  if (def.mutation === 'thorny' && def.evoStage >= 1) {
+                    att.hp -= 1; spawnParticles(lx, att.y, '#c45cff', 3, 40);
+                    if (att.hp <= 0) stats.kos[def.side]++;
+                  }
+                  if (def.k === 'elephant') {
+                    def.tankDmgAcc += finalDmg;
+                    if (def.tankDmgAcc >= 18) { def.tankDmgAcc -= 18; grantEvoXP(def, 0.5); }
+                  }
+                  if (att.k === 'rhino' && isRhino) grantEvoXP(att, 0.5);
+                  if (def.hp <= 0) {
+                    stats.kos[att.side]++;
+                    grantEvoXP(att, 1.0);
+                    if (att.k === 'tiger' && att.evoStage >= 2) att.ambushReady = true;
+                  }
+                }
+              }
+            }
+          }
+
+          // Tug-of-war push force
+          let f0 = 0, f1 = 0;
+          for (const u of G) {
+            if (u.side === -1) continue;
+            let pwr = u.power * lionPush[u.side] * (u.packCount >= 2 ? 1.15 : 1.0);
+            if (flood && u.k === 'croc') pwr *= 1.45;
+            if (mud && u.k === 'croc') pwr *= 1.3;
+            if (u.eatingTargetId !== null && !grass) pwr *= 0.5;
+            if (u.side === 0) f0 += pwr; else f1 += pwr;
+          }
+          let vel = (f0 - f1) * 4.3;
+          if (activeEat) vel *= 0.16;
+          const pushed = vel > 0 ? G.find(u => u.side === 1) : G.find(u => u.side === 0);
+          if (pushed && pushed.k === 'croc' && pushed.eatingTargetId === null) vel *= (pushed.evoStage >= 2 ? 0.0 : (pushed.evoStage === 1 ? 0.35 : 0.5));
+          for (const u of G) u.y -= vel * dt;
+        } else if (G[0].side !== -1) {
+          // Uncontested march
+          const side = G[0].side, dir = players[side].dir;
+          const minSpd = Math.min(...G.map(u => {
+            if (u.stunTimer > 0) return 0;
+            let spd = u.speed;
+            if (u.mutating) spd *= 0.55; // Struggle effort (-45% speed)
+            if (u.absorbed && u.absorbed.type === 'swift') spd *= 1.45;
+            if (u.slowTimer > 0) spd *= 0.65;
+            if (!ANIMALS[u.k].flying) {
+              if (flood && u.mutation !== 'amphibious') spd *= (u.k === 'croc' ? 1.4 : 0.68);
+              if (mud && u.mutation !== 'amphibious') spd *= (u.k === 'croc' ? 1.25 : 0.68);
+              if (dust && u.mutation !== 'camo') spd *= 0.84;
+            }
+            return spd;
+          }));
+          for (const u of G) u.y += dir * minSpd * dt;
+        }
+      }
+
+      // Resolve overlaps
+      for (let i = 1; i < laneUnits.length; i++) {
+        const below = laneUnits[i - 1], above = laneUnits[i], gap = below.y - above.y;
+        if (gap < R * 2) {
+          const push = (R * 2 - gap) / 2;
+          below.y += push; above.y -= push;
+        }
+      }
+    }
+
+    momentumCount = [ctrl0, ctrl1];
+    stats.peakMom[0] = Math.max(stats.peakMom[0], ctrl0);
+    stats.peakMom[1] = Math.max(stats.peakMom[1], ctrl1);
+
+    // Cleanup & base scoring
+    units = units.filter(u => {
+      if (u.fleeing) {
+        const lx = u.lane * LW + LW / 2;
+        spawnParticles(lx, u.y, '#e8dcb8', 7, 46);
+        addFloat(lx, u.y - 12, 'FLED', '#e8dcb8', 10);
+        return false;
+      }
+      if (u.hp <= 0) {
+        const lx = u.lane * LW + LW / 2;
+        if (u.mutating) {
+          addFloat(lx, u.y - 24, 'INTERRUPTED!', '#c8d6d2', 12.5);
+          spawnParticles(lx, u.y, '#7fa6a0', 12, 72);
+          SFX.mutCancel();
+        }
+        spawnParticles(lx, u.y, u.side === -1 ? '#ffe082' : (u.side === 0 ? '#5bb4ff' : '#ff6b57'), 8, 66);
+        return false;
+      }
+      if (u.side === -1) return true;
+      if (u.y < TOP - R * 0.5) {
+        if (u.side === 0) {
+          const dmg = Math.max(1, Math.ceil(u.power / 2));
+          players[1].hp = Math.max(0, players[1].hp - dmg);
+          baseFlash[1] = 0.3; shake = 6; SFX.hurt();
+          addFloat(u.lane * LW + LW / 2, TOP + 18, '-' + dmg + ' ♥', '#ff5252', 16);
+        }
+        return false;
+      }
+      if (u.y > BOT + R * 0.5) {
+        if (u.side === 1) {
+          const dmg = Math.max(1, Math.ceil(u.power / 2));
+          players[0].hp = Math.max(0, players[0].hp - dmg);
+          baseFlash[0] = 0.3; shake = 6; SFX.hurt();
+          addFloat(u.lane * LW + LW / 2, BOT - 18, '-' + dmg + ' ♥', '#ff5252', 16);
+        }
+        return false;
+      }
+      return true;
+    });
+
+    particles = particles.filter(p => { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; return p.life > 0; });
+    floats = floats.filter(f => { f.life -= dt; f.y -= 24 * dt; return f.life > 0; });
+
+    if (!twoPlayer) {
+      aiTimer -= dt;
+      if (aiTimer <= 0) {
+        const diff = AI_DIFFS[aiDiffKey];
+        aiTimer = modeKey === 'chaos'
+          ? (diff.chaosMin + Math.random() * (diff.chaosMax - diff.chaosMin))
+          : (diff.cdMin + Math.random() * (diff.cdMax - diff.cdMin));
+        runAI();
+      }
+    }
+
+    const dead = players.findIndex(p => p.hp <= 0);
+    if (dead >= 0) {
+      playing = false; hoverLane = -1; activePointers.clear(); SFX.win();
+      document.getElementById('endTitle').textContent = twoPlayer ? (dead === 1 ? 'BLUE WINS!' : 'RED WINS!') : (dead === 1 ? 'VICTORY!' : 'DEFEAT');
+      document.getElementById('endMsg').textContent = twoPlayer ? (dead === 1 ? 'Blue ruled the grassland!' : 'Red conquered the valley!') : (dead === 1 ? 'Your evolved pack conquered the wild!' : 'The computer broke through. Try again!');
+      document.getElementById('stHead0').textContent = twoPlayer ? 'BLUE' : 'YOU';
+      document.getElementById('stHead1').textContent = twoPlayer ? 'RED' : 'CPU';
+      document.getElementById('stKOs0').textContent = stats.kos[0];
+      document.getElementById('stKOs1').textContent = stats.kos[1];
+      document.getElementById('stEats0').textContent = stats.eats[0];
+      document.getElementById('stEats1').textContent = stats.eats[1];
+      document.getElementById('stEvos0').textContent = stats.evos[0];
+      document.getElementById('stEvos1').textContent = stats.evos[1];
+      document.getElementById('stMuts0').textContent = stats.muts[0];
+      document.getElementById('stMuts1').textContent = stats.muts[1];
+      document.getElementById('stMom0').textContent = stats.peakMom[0] + '/5';
+      document.getElementById('stMom1').textContent = stats.peakMom[1] + '/5';
+      endEl.hidden = false;
+    }
+  }
+
+  // =========================================================================
+  // RENDERING
+  // =========================================================================
+  function oval(x, y, rx, ry, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); }
+  function tri(c, x1, y1, x2, y2, x3, y3) { g.fillStyle = c; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.closePath(); g.fill(); }
+  function text(t, x, y, s, c = '#fff8e7', align = 'center') {
+    g.fillStyle = c; g.font = s + 'px "Lilita One",Impact,sans-serif'; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(t, x, y);
+  }
+
+  function drawGrassland() {
+    for (let l = 0; l < L; l++) {
+      g.fillStyle = l % 2 ? '#68ae43' : '#73ba4c';
+      g.fillRect(l * LW, TOP, LW, BOT - TOP);
+      if (blockedFlash[l] > 0) {
+        g.fillStyle = `rgba(255,60,60,${blockedFlash[l] * 1.4})`;
+        g.fillRect(l * LW, TOP, LW, BOT - TOP);
+      }
+    }
+    g.fillStyle = 'rgba(130,96,52,0.18)';
+    g.fillRect(0, TOP, W, 38); g.fillRect(0, BOT - 38, W, 38);
+
+    const sway = Math.sin(animTime * 1.8) * 1.8;
+    for (const d of DECO) {
+      if (d.type === 'flower') { oval(d.x, d.y, 2.8, 2.8, d.c); oval(d.x, d.y, 1.1, 1.1, '#f2a93b'); }
+      else {
+        g.strokeStyle = 'rgba(55,110,30,0.38)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x - 3 + sway, d.y - 6); g.moveTo(d.x, d.y); g.lineTo(d.x + 2 + sway, d.y - 5); g.stroke();
+      }
+    }
+
+    const grad = g.createRadialGradient(W * 0.5, H * 0.35, 30, W * 0.5, H * 0.5, 380);
+    grad.addColorStop(0, 'rgba(255,244,180,0.14)'); grad.addColorStop(1, 'rgba(20,55,25,0.18)');
+    g.fillStyle = grad; g.fillRect(0, TOP, W, BOT - TOP);
+
+    g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1;
+    for (let l = 1; l < L; l++) { g.beginPath(); g.moveTo(l * LW, TOP); g.lineTo(l * LW, BOT); g.stroke(); }
+    g.strokeStyle = 'rgba(255,255,255,0.28)'; g.lineWidth = 2; g.setLineDash([7, 7]);
+    g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke(); g.setLineDash([]);
+
+    for (let l = 0; l < L; l++) {
+      // Spotlight shaft & pulsing beacon chevrons on ultra-rare active Adaptation!
+      if (units.some(u => u.lane === l && u.mutating !== null)) {
+        const sp = 0.11 + 0.08 * Math.sin(animTime * 9);
+        const sg = g.createLinearGradient(0, TOP, 0, BOT);
+        sg.addColorStop(0, `rgba(47,245,212,${sp * 1.4})`);
+        sg.addColorStop(0.5, `rgba(47,245,212,${sp * 0.65})`);
+        sg.addColorStop(1, `rgba(47,245,212,${sp * 1.4})`);
+        g.fillStyle = sg; g.fillRect(l * LW, TOP, LW, BOT - TOP);
+        const bob = Math.sin(animTime * 10) * 3;
+        text('▼', l * LW + LW / 2, TOP + 14 + bob, 14, '#2ff5d4');
+        text('▲', l * LW + LW / 2, BOT - 14 - bob, 14, '#2ff5d4');
+      }
+      const p = 0.22 + 0.16 * Math.sin(animTime * 10);
+      if (units.some(u => u.lane === l && u.side === 1 && u.y > BOT - 115)) { g.fillStyle = `rgba(255,55,55,${p})`; g.fillRect(l * LW, BOT - 70, LW, 70); }
+      if (units.some(u => u.lane === l && u.side === 0 && u.y < TOP + 115)) { g.fillStyle = `rgba(60,160,255,${p})`; g.fillRect(l * LW, TOP, LW, 70); }
+    }
+  }
+
+  function drawHoverPreview() {
+    if (!playing || paused || hoverLane < 0 || hoverLane >= L) return;
+    const p = players[hoverSide];
+    if (!p) return;
+    const x0 = hoverLane * LW, lx = x0 + LW / 2;
+    const gy = hoverSide === 0 ? BOT : TOP;
+    const blocked = units.some(u => u.lane === hoverLane && u.side === hoverSide && Math.abs(u.y - gy) < R * 1.85);
+    const info = blocked ? null : laneCounterInfo(p.next, hoverSide, hoverLane);
+
+    g.save();
+    g.fillStyle = blocked ? 'rgba(255,60,60,0.14)' : (info ? 'rgba(255,214,68,0.16)' : 'rgba(255,255,255,0.09)');
+    g.fillRect(x0, TOP, LW, BOT - TOP);
+    g.strokeStyle = blocked ? 'rgba(255,80,80,0.7)' : (info ? '#ffd644' : 'rgba(255,255,255,0.38)');
+    g.lineWidth = info ? 2.5 : 1.5;
+    g.strokeRect(x0 + 1.5, TOP + 1.5, LW - 3, BOT - TOP - 3);
+
+    g.globalAlpha = blocked ? 0.3 : (p.cd > 0 ? 0.38 : 0.62);
+    const ghostY = hoverSide === 0 ? BOT - 30 : TOP + 30;
+    drawAnimal(p.next.k, lx, ghostY, R * 0.92, hoverSide, p.next.gold, 0, p.next.mutation);
+    g.restore();
+
+    if (info) {
+      g.save();
+      const ty = hoverSide === 0 ? BOT - 62 : TOP + 62;
+      if (hoverSide === 1 && twoPlayer) { g.translate(lx, ty); g.rotate(Math.PI); g.translate(-lx, -ty); }
+      g.fillStyle = 'rgba(20,38,14,0.9)'; g.beginPath(); g.roundRect(lx - 34, ty - 9, 68, 18, 6); g.fill();
+      g.strokeStyle = '#ffd644'; g.lineWidth = 1.4; g.stroke();
+      text(info.tag, lx, ty + 0.5, 9, '#ffe26a');
+      g.restore();
+    }
+  }
+
+  function drawSwoops() {
+    for (const sw of swoops) {
+      const t = 1 - Math.max(0, sw.life / sw.maxLife);
+      const a = Math.max(0, sw.life / sw.maxLife);
+      const curveX = sw.x0 + (sw.side === 0 ? -24 : 24) * Math.sin(t * Math.PI);
+      const curY = sw.y0 + (sw.y1 - sw.y0) * t;
+      g.save();
+      g.globalAlpha = a * 0.85;
+      g.strokeStyle = sw.interrupt || sw.gold ? '#ffe25a' : '#d8b482';
+      g.lineWidth = sw.interrupt ? 4 : 3;
+      g.setLineDash([7, 5]);
+      g.beginPath();
+      g.moveTo(sw.x0, sw.y0);
+      g.quadraticCurveTo(sw.x0 + (sw.side === 0 ? -36 : 36), (sw.y0 + sw.y1) / 2, sw.x1, sw.y1);
+      g.stroke();
+      g.setLineDash([]);
+      // Gliding feather silhouette along arc
+      oval(curveX, curY, 9, 4, sw.gold ? '#ffe25a' : '#7a4a2b');
+      tri(sw.gold ? '#fff3a0' : '#f7f2e8', curveX - 11, curY - 3, curveX + 11, curY - 3, curveX, curY + (sw.side === 0 ? -12 : 12));
+      g.restore();
+    }
+  }
+
+  function drawSituations() {
+    for (const s of situations) {
+      const pulse = 0.5 + 0.5 * Math.sin(animTime * 8);
+      for (const l of s.lanes) {
+        const x0 = l * LW;
+        if (s.telegraph) {
+          g.fillStyle = `rgba(255,197,49,${0.08 + pulse * 0.14})`;
+          g.fillRect(x0, TOP, LW, BOT - TOP);
+          g.strokeStyle = `rgba(255,197,49,${0.48 + pulse * 0.42})`; g.lineWidth = 2; g.setLineDash([6, 4]);
+          g.strokeRect(x0 + 2, TOP + 2, LW - 4, BOT - TOP - 4); g.setLineDash([]);
+        } else {
+          g.fillStyle = s.def.bg; g.fillRect(x0, TOP, LW, BOT - TOP);
+          g.save(); g.beginPath(); g.rect(x0, TOP, LW, BOT - TOP); g.clip();
+          if (s.id === 'flood') {
+            g.strokeStyle = 'rgba(195,245,255,0.38)'; g.lineWidth = 2;
+            const off = (animTime * 50) % 44;
+            for (let y = TOP - 20 + off; y < BOT + 20; y += 44) {
+              g.beginPath(); g.moveTo(x0 + 8, y); g.quadraticCurveTo(x0 + LW / 2, y - 7, x0 + LW - 8, y); g.stroke();
+            }
+          } else if (s.id === 'dust') {
+            g.strokeStyle = 'rgba(255,220,160,0.28)'; g.lineWidth = 2;
+            const dx = (animTime * 110) % W;
+            for (let y = TOP + 30; y < BOT; y += 48) { const sx = (dx + y * 2) % W - 40; g.beginPath(); g.moveTo(sx, y); g.lineTo(sx + 55, y + 6); g.stroke(); }
+          } else if (s.id === 'grass') {
+            g.strokeStyle = 'rgba(25,95,45,0.65)'; g.lineWidth = 3;
+            const sw = Math.sin(animTime * 3.5) * 4;
+            for (let y = H / 2 - 90; y <= H / 2 + 90; y += 34) {
+              for (let x = x0 + 12; x < x0 + LW - 8; x += 22) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + sw, y - 16); g.stroke(); }
+            }
+          } else if (s.id === 'grazing') {
+            for (let y = TOP + 40; y < BOT - 40; y += 64) oval(x0 + LW / 2 + Math.sin(y) * 14, y, 4.5, 4.5, 'rgba(255,246,130,0.75)');
+          } else if (s.id === 'mud') {
+            for (let y = TOP + 55; y < BOT - 45; y += 92) oval(x0 + LW / 2 + Math.cos(y) * 12, y, 22, 13, 'rgba(65,42,20,0.45)');
+          }
+          g.restore();
+          oval(x0 + LW / 2, H / 2, 14, 14, 'rgba(14,36,25,0.68)');
+          g.font = '14px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText(s.def.icon, x0 + LW / 2, H / 2 + 1);
+        }
+      }
+    }
+
+    for (let l = 0; l < L; l++) {
+      const p = 0.22 + 0.16 * Math.sin(animTime * 10);
+      if (units.some(u => u.lane === l && u.side === 1 && u.y > BOT - 115)) { g.fillStyle = `rgba(255,55,55,${p})`; g.fillRect(l * LW, BOT - 70, LW, 70); }
+      if (units.some(u => u.lane === l && u.side === 0 && u.y < TOP + 115)) { g.fillStyle = `rgba(60,160,255,${p})`; g.fillRect(l * LW, TOP, LW, 70); }
+    }
+  }
+
+  function drawMutBadge(mut, x, y, size = 1) {
+    if (!mut) return;
+    g.save(); g.translate(x, y); g.scale(size, size);
+    const col = { amphibious: '#2adbf0', thickHide: '#d49a4c', camo: '#6be348', thorny: '#b34dff', frenzied: '#ff5136' }[mut] || '#fff';
+    oval(0, 0, 8, 8, '#13241a');
+    g.strokeStyle = col; g.lineWidth = 1.8; g.beginPath(); g.arc(0, 0, 7.5, 0, Math.PI * 2); g.stroke();
+    g.fillStyle = col;
+    if (mut === 'amphibious') { g.beginPath(); g.moveTo(0, -5); g.quadraticCurveTo(4, 1, 0, 5); g.quadraticCurveTo(-4, 1, 0, -5); g.fill(); }
+    else if (mut === 'thickHide') { g.beginPath(); g.moveTo(0, -4.5); g.lineTo(4, -2); g.lineTo(3, 3); g.lineTo(0, 5); g.lineTo(-3, 3); g.lineTo(-4, -2); g.closePath(); g.fill(); }
+    else if (mut === 'camo') { g.beginPath(); g.ellipse(0, 0, 2.8, 5, Math.PI / 4, 0, Math.PI * 2); g.fill(); }
+    else if (mut === 'thorny') { tri(col, 0, -5, 2.5, 2, -2.5, 2); tri(col, -4.5, 3, 4.5, 3, 0, -1); }
+    else if (mut === 'frenzied') { g.beginPath(); g.moveTo(1, -5); g.lineTo(-3, 0.5); g.lineTo(0.5, 0.5); g.lineTo(-1, 5); g.lineTo(3, -0.5); g.lineTo(-0.5, -0.5); g.closePath(); g.fill(); }
+    g.restore();
+  }
+
+  function drawAnimal(k, x, y, r, side, gold, evoStage = 0, mut = null, absorbed = null, flash = 0) {
+    const evoScale = evoStage === 2 ? 1.24 : (evoStage === 1 ? 1.12 : 1.0);
+    const sc = (r / 26) * evoScale;
+    g.save();
+    g.translate(x, y);
+    if (side === 1) g.rotate(Math.PI);
+    g.scale(sc, sc);
+
+    // Secondary Food-Chain Absorption aura
+    if (absorbed) {
+      g.strokeStyle = absorbed.type === 'swift' ? 'rgba(95,235,255,0.85)' : 'rgba(255,250,235,0.9)';
+      g.lineWidth = 3.5; g.setLineDash(absorbed.type === 'wool' ? [5, 3] : []);
+      g.beginPath(); g.arc(0, 0, 30, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    }
+
+    // Permanent Mutation spikes / rim tint
+    if (mut === 'thorny') {
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        g.save(); g.rotate(a); tri('#c45cff', -4, -23, 4, -23, 0, -33); g.restore();
+      }
+    }
+
+    oval(0, 0, 26, 26, side === -1 ? '#e0a943' : (side ? '#e8533f' : '#2f8fe0'));
+    if (gold) { g.strokeStyle = '#ffe25a'; g.lineWidth = 4; g.beginPath(); g.arc(0, 0, 26, 0, Math.PI * 2); g.stroke(); }
+
+    const c = mut === 'camo' ? '#6a8255' : ANIMALS[k].c;
+    if (k === 'lion') {
+      oval(0, 0, evoStage >= 1 ? 24 : 22, evoStage >= 1 ? 24 : 22, evoStage >= 2 ? '#c47b16' : '#a5541c');
+      oval(0, 1, 15, 15, c);
+    } else if (k === 'elephant') {
+      oval(-15, -2, 10, 14, '#7f8da0'); oval(15, -2, 10, 14, '#7f8da0');
+      oval(0, -2, 14, 15, evoStage >= 1 ? '#7c624d' : c); oval(0, -14, 5, 10, c);
+      const tLen = evoStage >= 1 ? -27 : -20;
+      tri('#fff', -9, -9, -4, -9, -9, tLen); tri('#fff', 9, -9, 4, -9, 9, tLen);
+    } else if (k === 'tiger') {
+      tri(c, -17, 16, -4, 11, -14, 0); tri(c, 17, 16, 4, 11, 14, 0);
+      oval(0, 0, 18, 17, c);
+      for (const s of [-1, 1]) {
+        tri('#33200f', 18 * s, 2, 8 * s, -1, 18 * s, -3);
+        tri('#33200f', 17 * s, -7, 8 * s, -8, 15 * s, -11);
+      }
+      if (evoStage >= 2) { tri('#fff', -5, -13, -2, -13, -3.5, -22); tri('#fff', 5, -13, 2, -13, 3.5, -22); }
+    } else if (k === 'rhino') {
+      tri(c, -17, 17, -6, 10, -15, 1); tri(c, 17, 17, 6, 10, 15, 1);
+      oval(0, -2, 15, 18, evoStage >= 1 ? '#707b82' : c);
+      tri(evoStage >= 1 ? '#d8e4ec' : '#fff1d0', -6, -10, 6, -10, 0, evoStage >= 1 ? -25 : -19);
+    } else if (k === 'croc') {
+      oval(0, -3, 13, 21, evoStage >= 1 ? '#367532' : c);
+      oval(-9, 10, 8, 8, c); oval(9, 10, 8, 8, c);
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) tri('#fff', 11 * s, -3 - i * 6, 15 * s, -6 - i * 6, 11 * s, -8 - i * 6);
+    } else if (k === 'eagle') {
+      oval(0, 0, 20, 15, evoStage >= 1 ? '#3d6d9e' : c);
+      oval(0, 2, 13, 13, '#f7f2e8'); tri('#ffc531', -6, -5, 6, -5, 0, -20);
+    } else if (k === 'sheep') {
+      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; oval(Math.cos(a) * 13, Math.sin(a) * 13, 8.5, 8.5, '#fff'); }
+      oval(0, 0, 14, 14, '#f7f4eb'); oval(0, -4, 9.5, 10, '#3b3531');
+      if (evoStage >= 1) { // Evolved Ram / War Ram curled golden/iron horns!
+        g.strokeStyle = evoStage >= 2 ? '#c5d3de' : '#ffd24d'; g.lineWidth = 4.5; g.lineCap = 'round';
+        g.beginPath(); g.arc(-11, -7, 7, 0.4, Math.PI * 1.4); g.stroke();
+        g.beginPath(); g.arc(11, -7, 7, -Math.PI * 0.4, Math.PI * 0.6); g.stroke();
+      }
+    } else if (k === 'deer') {
+      g.strokeStyle = evoStage >= 2 ? '#ffe26a' : (evoStage === 1 ? '#f5b841' : '#5c3b1e');
+      g.lineWidth = evoStage >= 1 ? 3.8 : 3; g.lineCap = 'round';
+      const len = evoStage >= 2 ? 27 : (evoStage === 1 ? 24 : 19);
+      for (const s of [-1, 1]) {
+        g.beginPath(); g.moveTo(6 * s, 10); g.lineTo(13 * s, len);
+        g.moveTo(10 * s, 15); g.lineTo(18 * s, 12); g.stroke();
+      }
+      oval(0, -2, 13, 15, c); oval(0, -11, 6.5, 4.5, '#f6e4c8');
+    }
+
+    const ey = k === 'croc' ? 11 : (k === 'sheep' ? -2 : 4);
+    const ex = k === 'croc' ? 9 : (k === 'sheep' ? 4.5 : 6.5);
+    for (const s of [-1, 1]) { oval(ex * s, -ey, 3.3, 3.3, '#fff'); oval(ex * s, -ey, 1.8, 1.8, '#111'); }
+
+    // Evolution badge on top rim (★ / Crown)
+    if (evoStage === 2) {
+      g.fillStyle = '#ffd53d';
+      g.beginPath(); g.moveTo(-10, -21); g.lineTo(-12, -31); g.lineTo(-4, -25); g.lineTo(0, -33); g.lineTo(4, -25); g.lineTo(12, -31); g.lineTo(10, -21); g.closePath(); g.fill();
+    } else if (evoStage === 1) {
+      text('★', 0, -25, 13, '#ffe25a');
+    }
+
+    if (flash > 0) oval(0, 0, 26, 26, `rgba(255,255,255,${Math.min(0.75, flash * 3.5)})`);
+    g.restore();
+  }
+
+  function drawUnits() {
+    const laneLionPush = [];
+    for (let l = 0; l < L; l++) {
+      const lx = l * LW + LW / 2, lu = units.filter(u => u.lane === l);
+      const lp = [1, 1];
+      // Lion roar aura rings & glowing boost tethers to allies in the lane
+      for (const s of [0, 1]) {
+        const bestLion = lu.filter(u => u.side === s && u.k === 'lion').sort((a, b) => b.evoStage - a.evoStage)[0];
+        if (bestLion) {
+          lp[s] = bestLion.evoStage === 2 ? 1.55 : (bestLion.evoStage === 1 ? 1.4 : 1.25);
+          const auraPulse = 0.25 + 0.16 * Math.sin(animTime * 5.5);
+          g.strokeStyle = `rgba(255,190,60,${auraPulse})`; g.lineWidth = 2.5;
+          g.beginPath(); g.arc(lx, bestLion.y, R + 7 + Math.sin(animTime * 4) * 2, 0, Math.PI * 2); g.stroke();
+          const allies = lu.filter(u => u.side === s && u.id !== bestLion.id);
+          if (allies.length > 0) {
+            g.save();
+            g.strokeStyle = `rgba(255,190,60,${0.26 + 0.14 * Math.sin(animTime * 6)})`;
+            g.lineWidth = 2; g.setLineDash([4, 4]);
+            for (const al of allies) { g.beginPath(); g.moveTo(lx, bestLion.y); g.lineTo(lx, al.y); g.stroke(); }
+            g.setLineDash([]);
+            g.restore();
+          }
+        }
+      }
+      laneLionPush[l] = lp;
+      for (const u of lu) {
+        if (u.packCount < 2) continue;
+        const mate = lu.find(v => v.id > u.id && v.side === u.side && v.k === u.k);
+        if (mate) { g.strokeStyle = 'rgba(255,215,64,0.48)'; g.lineWidth = 3; g.beginPath(); g.moveTo(lx, u.y); g.lineTo(lx, mate.y); g.stroke(); }
+      }
+    }
+
+    for (const u of units) {
+      const cx = u.lane * LW + LW / 2;
+      const lungeY = (u.side === 0 ? -1 : 1) * u.lunge * 6;
+      const wob = u.k === 'sheep' ? Math.sin(u.wobble) * 1.4 : 0;
+      const shiverX = u.eatenById !== null ? Math.sin(animTime * 48) * 1.8 : 0;
+      const jitterX = u.mutating ? Math.sin(animTime * 55) * 2.2 : 0;
+      const cy = u.y + lungeY;
+
+      // Slow / frost / mud ring beneath unit
+      if (u.slowTimer > 0) {
+        g.save();
+        g.strokeStyle = 'rgba(130,210,255,0.85)'; g.lineWidth = 3; g.setLineDash([4, 3]);
+        g.beginPath(); g.arc(cx, cy, R + 3, 0, Math.PI * 2); g.stroke();
+        g.restore();
+      }
+      // Weakened tint ring (Eagle swoop debuff)
+      if (u.weakened) {
+        g.strokeStyle = 'rgba(186,104,255,0.8)'; g.lineWidth = 2.5;
+        g.beginPath(); g.arc(cx, cy, R + 2, 0, Math.PI * 2); g.stroke();
+      }
+
+      // Soft breathing golden halo when >= 75% to next Evolution stage
+      if (u.side !== -1 && u.evoStage < 2) {
+        const prevReq = u.evoStage === 0 ? 0 : EVO_REQ[u.k][0];
+        const nextReq = EVO_REQ[u.k][u.evoStage];
+        const evoProg = (u.evoXP - prevReq) / (nextReq - prevReq);
+        if (evoProg >= 0.75) {
+          const halo = 0.25 + 0.2 * Math.sin(animTime * 5);
+          g.strokeStyle = `rgba(255,224,90,${halo})`; g.lineWidth = 4;
+          g.beginPath(); g.arc(cx, cy, R + 5, 0, Math.PI * 2); g.stroke();
+        }
+      }
+
+      if (u.k === 'eagle') oval(cx, cy + 12, 16, 6, 'rgba(0,0,0,0.22)');
+      drawAnimal(u.k, cx + wob + shiverX + jitterX, cy, R, u.side, u.gold, u.evoStage, u.mutation, u.absorbed, u.flash);
+
+      // Orbiting dizzy stars while stunned
+      if (u.stunTimer > 0) {
+        for (let k = 0; k < 3; k++) {
+          const a = animTime * 8 + k * (Math.PI * 2 / 3);
+          text('✦', cx + Math.cos(a) * 14, cy - R - 2 + Math.sin(a) * 4, 10, '#ffe866');
+        }
+      }
+      // Weakened broken-shield / down badge on top-right rim
+      if (u.weakened) {
+        oval(cx + 18, cy - 16, 7, 7, '#2f143d');
+        text('↓', cx + 18, cy - 15.5, 10, '#d988ff');
+      }
+
+      // Compact effective Power pip on bottom-right rim
+      if (u.side !== -1) {
+        const lp = laneLionPush[u.lane][u.side];
+        let effPwr = u.power * lp * (u.packCount >= 2 ? 1.15 : 1.0);
+        if (hasSit(u.lane, 'flood') && u.k === 'croc') effPwr *= 1.45;
+        if (hasSit(u.lane, 'mud') && u.k === 'croc') effPwr *= 1.3;
+        const pCol = effPwr > u.power + 0.05 ? '#ffe25a' : (u.weakened ? '#d988ff' : '#fff8e7');
+        oval(cx + 18, cy + 15, 8.8, 8.8, '#102419');
+        g.strokeStyle = pCol; g.lineWidth = 1.3; g.beginPath(); g.arc(cx + 18, cy + 15, 8.5, 0, Math.PI * 2); g.stroke();
+        text(Math.round(effPwr), cx + 18, cy + 15.6, 9.5, pCol);
+      }
+
+      // Active Mutation Struggle: Dual swirling DNA-helix orbiters + radial arc + badge
+      if (u.mutating) {
+        const m = u.mutating, prog = Math.min(1, m.t / m.dur);
+        const mCol = m.type === 'amphibious' ? '#2ff5d4' : (m.type === 'thickHide' ? '#ff9838' : '#b6ff5e');
+        const mCol2 = m.type === 'amphibious' ? '#ffffff' : (m.type === 'thickHide' ? '#ffe25a' : '#c97bff');
+        g.strokeStyle = mCol; g.lineWidth = 4;
+        g.beginPath(); g.arc(cx, cy, R + 8, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * prog); g.stroke();
+        const spin = animTime * (6 + prog * 12), rad = R + 12 - prog * 5;
+        for (let k = 0; k < 2; k++) {
+          const a = spin + k * Math.PI;
+          oval(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad * 0.8, 3.8, 3.8, k === 0 ? mCol : mCol2);
+        }
+        g.fillStyle = 'rgba(12,30,22,0.88)'; g.beginPath(); g.roundRect(cx - 28, cy + R + 2, 56, 12, 5); g.fill();
+        text('ADAPTING...', cx, cy + R + 8.5, 7.5, mCol);
+      }
+
+      // Corner Mutation Badge
+      if (u.mutation) drawMutBadge(u.mutation, cx - 18, cy - 16, 1.0);
+      // Compact HP bar + segmented Evolution XP pips directly beneath
+      if (u.hp < u.maxHp || u.eatingTargetId !== null || u.evoXP > 0) {
+        const bw = 34, bh = 5, bx = cx - bw / 2, by = cy - R - 9;
+        g.fillStyle = 'rgba(0,0,0,0.65)'; g.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+        const rt = Math.max(0, u.hp / u.maxHp);
+        g.fillStyle = rt > 0.5 ? '#5ce668' : (rt > 0.25 ? '#ffc531' : '#ff4d4d');
+        g.fillRect(bx, by, bw * rt, bh);
+        if (u.evoStage < 2 && u.side !== -1) {
+          const segs = u.evoStage === 0 ? 4 : 5;
+          const prevReq = u.evoStage === 0 ? 0 : EVO_REQ[u.k][0];
+          const curXp = Math.max(0, u.evoXP - prevReq);
+          const gap = 1.5, segW = (bw - gap * (segs - 1)) / segs;
+          for (let i = 0; i < segs; i++) {
+            const fill = Math.max(0, Math.min(1, curXp - i));
+            const sx = bx + i * (segW + gap);
+            g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(sx, by + bh + 1.5, segW, 3);
+            if (fill > 0) {
+              g.fillStyle = u.evoStage === 0 ? '#ffe580' : '#ffaa1d';
+              g.fillRect(sx, by + bh + 1.5, segW * fill, 3);
+            }
+          }
+        }
+      }
+
+      if (u.eatingTargetId !== null) {
+        g.strokeStyle = '#ff9233'; g.lineWidth = 4;
+        g.beginPath(); g.arc(cx, cy, R + 6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, u.eatProgress)); g.stroke();
+        g.fillStyle = 'rgba(35,12,0,0.85)'; g.beginPath(); g.roundRect(cx - 25, cy + R - 2, 50, 12, 5); g.fill();
+        text('FEASTING', cx, cy + R + 4.5, 8, '#ffb84d');
+      }
+    }
+  }
+
+  function drawSituationBanners() {
+    situations.slice(0, 2).forEach((s, idx) => {
+      const y = TOP + 8 + idx * 29;
+      const bw = 278, bx = W / 2 - bw / 2;
+      g.save();
+      g.fillStyle = s.telegraph ? 'rgba(65,38,0,0.9)' : 'rgba(14,36,25,0.88)';
+      g.beginPath(); g.roundRect(bx, y, bw, 24, 10); g.fill();
+      g.strokeStyle = s.telegraph ? '#ffc531' : s.def.color; g.lineWidth = 1.6; g.stroke();
+      const lTxt = s.lanes.length === 5 ? 'ALL' : 'L' + s.lanes.map(n => n + 1).join(',');
+      if (s.telegraph) text(`${s.def.icon} IN ${Math.ceil(s.timer)}s: ${s.def.name} (${lTxt})`, W / 2, y + 12.5, 11, '#ffe066');
+      else {
+        text(`${s.def.icon} ${s.def.name}: ${s.def.hint}`, W / 2, y + 11, 10, '#fff8e7');
+        g.fillStyle = s.def.color; g.fillRect(bx + 10, y + 20, (bw - 20) * Math.max(0, s.timer / s.maxDur), 2.5);
+      }
+      g.restore();
+    });
+  }
+
+  function drawHUD() {
+    players.forEach((p, i) => {
+      const y = i === 1 ? 0 : BOT;
+      g.fillStyle = baseFlash[i] > 0 ? '#d93829' : (i === 1 ? '#8c2b20' : '#1b558a');
+      g.fillRect(0, y, W, TOP);
+
+      g.save();
+      if (i === 1 && twoPlayer) { g.translate(W, y * 2 + TOP); g.rotate(Math.PI); }
+
+      const name = i === 1 ? (twoPlayer ? 'Red' : 'CPU') : (twoPlayer ? 'Blue' : 'You');
+      text(name, 48, y + 26, 15, '#fff8e7');
+      const low = p.hp <= 5 && Math.sin(animTime * 9) > 0;
+      text('♥ ' + Math.max(0, p.hp), 48, y + 48, 20, low ? '#ff5c5c' : '#ffcf5c');
+
+      if (momentumCount[i] >= 3) {
+        g.fillStyle = '#ffc531'; g.beginPath(); g.roundRect(84, y + 24, 42, 26, 7); g.fill();
+        text('⚡' + momentumCount[i] + '/5', 105, y + 38, 11, '#3a2500');
+      }
+
+      const pop = 1 + p.swapPop * 0.14;
+      text('NEXT', 162, y + 16, 10, '#d8eadb');
+      if (p.next.mutation) {
+        const glow = 0.55 + 0.45 * Math.sin(animTime * 8);
+        g.strokeStyle = p.next.mutation === 'thorny' ? `rgba(196,92,255,${glow})` : `rgba(255,140,40,${glow})`;
+        g.lineWidth = 3; g.beginPath(); g.arc(198, y + 41, 23 * pop, 0, Math.PI * 2); g.stroke();
+      }
+      drawAnimal(p.next.k, 198, y + 41, 21 * pop, i, p.next.gold, 0, p.next.mutation);
+      if (p.next.mutation) drawMutBadge(p.next.mutation, 180, y + 24, 0.9);
+
+      const sbX = 232, sbY = y + 20, sbW = 48, sbH = 38;
+      const ready = p.swapCd <= 0;
+      g.fillStyle = ready ? '#ffc531' : 'rgba(0,0,0,0.42)';
+      g.beginPath(); g.roundRect(sbX, sbY, sbW, sbH, 9); g.fill();
+      if (!ready) {
+        g.fillStyle = 'rgba(255,197,49,0.45)';
+        g.beginPath(); g.roundRect(sbX, sbY, sbW * (1 - p.swapCd / SWAP_CD), sbH, 9); g.fill();
+      }
+      text('⇄', sbX + sbW / 2, sbY + sbH / 2 + 1, 19, ready ? '#3a2500' : '#fff8e7');
+
+      text('THEN', 322, y + 16, 10, '#b9d6c1');
+      drawAnimal(p.after.k, 322, y + 43, 15 * pop, i, p.after.gold, 0, p.after.mutation);
+      if (p.after.mutation) drawMutBadge(p.after.mutation, 308, y + 29, 0.72);
+
+      const by = i === 1 ? y + TOP - 5 : y;
+      g.fillStyle = 'rgba(0,0,0,0.38)'; g.fillRect(0, by, W, 5);
+      g.fillStyle = p.cdFlash > 0 || p.cd <= 0 ? '#6eff8a' : '#ffc531';
+      g.fillRect(0, by, W * Math.max(0, 1 - p.cd / p.cdMax), 5);
+      g.restore();
+    });
+  }
+
+  function draw() {
+    g.save();
+    if (shake > 0.2) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    g.clearRect(0, 0, W, H);
+    drawGrassland();
+    drawSituations();
+    // Rotating radial starburst rays on Mutation climax
+    for (const sb of starbursts) {
+      const a = Math.max(0, sb.life / sb.maxLife);
+      g.save(); g.translate(sb.x, sb.y); g.rotate(sb.rot); g.globalAlpha = a * 0.65;
+      g.fillStyle = sb.color;
+      for (let i = 0; i < 10; i++) {
+        g.rotate(Math.PI / 5);
+        g.beginPath(); g.moveTo(0, 0); g.lineTo(-6, -80); g.lineTo(6, -80); g.closePath(); g.fill();
+      }
+      g.restore();
+    }
+    for (const r of rings) {
+      g.strokeStyle = r.color; g.globalAlpha = Math.max(0, r.life / r.maxLife); g.lineWidth = 3;
+      g.beginPath(); g.arc(r.x, r.y, r.r, 0, Math.PI * 2); g.stroke();
+    }
+    g.globalAlpha = 1;
+    drawHoverPreview();
+    drawUnits();
+    drawSwoops();
+    for (const p of particles) { g.globalAlpha = Math.max(0, p.life / p.maxLife); oval(p.x, p.y, p.r, p.r, p.color); }
+    g.globalAlpha = 1;
+    for (const f of floats) { g.globalAlpha = Math.max(0, f.life / f.maxLife); text(f.text, f.x, f.y, f.size, f.color); }
+    g.globalAlpha = 1;
+    if (arenaFlash.alpha > 0.01) {
+      const rg = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 420);
+      rg.addColorStop(0, 'rgba(255,255,255,0)');
+      rg.addColorStop(1, arenaFlash.color);
+      g.globalAlpha = arenaFlash.alpha;
+      g.fillStyle = rg; g.fillRect(0, TOP, W, BOT - TOP);
+      g.globalAlpha = 1;
+    }
+    drawSituationBanners();
+    if (ribbon) {
+      const ra = Math.min(1, ribbon.life * 3);
+      const ry = TOP + 8 + Math.min(2, situations.length) * 29;
+      g.save(); g.globalAlpha = ra;
+      g.fillStyle = 'rgba(10,28,20,0.92)';
+      g.beginPath(); g.roundRect(W / 2 - 154, ry, 308, 26, 12); g.fill();
+      g.strokeStyle = ribbon.color; g.lineWidth = 2; g.stroke();
+      text(ribbon.text, W / 2, ry + 13.5, 11, ribbon.color);
+      g.restore();
+    }
+    drawHUD();
+    g.restore();
+  }
+
+  function loop(t) {
+    const dt = Math.min(0.05, (t - lastTime) / 1000 || 0);
+    lastTime = t;
+    if (playing && !paused) step(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  function fit() {
+    const wrap = document.getElementById('wrap');
+    const topBarReserve = 36;
+    const s = Math.max(0.4, Math.min(wrap.clientWidth / W, (wrap.clientHeight - topBarReserve - 10) / H));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.round(W * s);
+    cv.style.width = cw + 'px'; cv.style.height = Math.round(H * s) + 'px';
+    const bar = document.getElementById('top-bar');
+    if (bar) bar.style.width = cw + 'px';
+    cv.width = Math.round(W * s * dpr); cv.height = Math.round(H * s * dpr);
+    g.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
+  }
+
+  function startGame(isDuo) {
+    SFX.unlock(); twoPlayer = isDuo; paused = false;
+    reset(); playing = true;
+    menuEl.hidden = true; endEl.hidden = true; guideEl.hidden = true;
+  }
+
+  document.querySelectorAll('.mode-pill').forEach(btn => {
+    btn.onclick = () => {
+      SFX.unlock(); modeKey = btn.dataset.mode;
+      document.querySelectorAll('.mode-pill').forEach(b => b.classList.toggle('active', b === btn));
+      modeDescEl.textContent = MODES[modeKey].desc;
+    };
+  });
+  document.querySelectorAll('.diff-pill').forEach(btn => {
+    btn.onclick = () => {
+      SFX.unlock(); aiDiffKey = btn.dataset.diff;
+      document.querySelectorAll('.diff-pill').forEach(b => b.classList.toggle('active', b === btn));
+    };
+  });
+
+  document.getElementById('solo').onclick = () => startGame(false);
+  document.getElementById('duo').onclick = () => startGame(true);
+  document.getElementById('rematchBtn').onclick = () => startGame(twoPlayer);
+  document.getElementById('endMenuBtn').onclick = () => { endEl.hidden = true; menuEl.hidden = false; };
+
+  function toggleGuide(show) {
+    paused = show; guideEl.hidden = !show;
+    if (show) { hoverLane = -1; activePointers.clear(); renderDiscoveryLog(); }
+    if (!show && !playing && endEl.hidden) menuEl.hidden = false;
+  }
+  document.getElementById('openGuide').onclick = () => { menuEl.hidden = true; toggleGuide(true); };
+  document.getElementById('btnGuide').onclick = () => toggleGuide(guideEl.hidden);
+  document.getElementById('closeGuide').onclick = () => toggleGuide(false);
+  document.getElementById('btnHome').onclick = () => { playing = false; paused = false; hoverLane = -1; activePointers.clear(); guideEl.hidden = true; endEl.hidden = true; menuEl.hidden = false; };
+
+  const tabA = document.getElementById('tabAnimals'), tabS = document.getElementById('tabSituations'), tabE = document.getElementById('tabEvoMut');
+  const listA = document.getElementById('listAnimals'), listS = document.getElementById('listSituations'), listE = document.getElementById('listEvoMut');
+  function setTab(which) {
+    [tabA, tabS, tabE].forEach((b, i) => b.classList.toggle('active', i === which));
+    [listA, listS, listE].forEach((el, i) => el.hidden = (i !== which));
+    if (which === 2) renderDiscoveryLog();
+  }
+  tabA.onclick = () => setTab(0); tabS.onclick = () => setTab(1); tabE.onclick = () => setTab(2);
+
+  btnMute.onclick = () => { SFX.unlock(); SFX.muted = !SFX.muted; btnMute.textContent = SFX.muted ? '🔇' : '🔊'; };
+
+  function canvasCoords(e) {
+    const r = cv.getBoundingClientRect();
+    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  }
+
+  cv.addEventListener('pointerdown', e => {
+    SFX.unlock(); if (!playing || paused) return;
+    const { x, y } = canvasCoords(e);
+    if (y >= BOT) { if (x >= 165 && x <= 350) dispatchAction({ side: 0, action: 'swap' }); return; }
+    if (y <= TOP) { if (twoPlayer && x >= W - 350 && x <= W - 165) dispatchAction({ side: 1, action: 'swap' }); return; }
+    const lane = Math.min(L - 1, Math.max(0, (x / LW) | 0));
+    const side = (twoPlayer && y < H / 2) ? 1 : 0;
+    if (e.pointerType === 'mouse') {
+      dispatchAction({ side, action: 'send', lane });
+    } else {
+      activePointers.set(e.pointerId, { side, lane });
+      hoverSide = side; hoverLane = lane;
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+  });
+
+  cv.addEventListener('pointermove', e => {
+    if (!playing || paused) { hoverLane = -1; return; }
+    const { x, y } = canvasCoords(e);
+    if (e.pointerType === 'mouse') {
+      if (y > TOP && y < BOT && x >= 0 && x <= W) {
+        hoverSide = (twoPlayer && y < H / 2) ? 1 : 0;
+        hoverLane = Math.min(L - 1, Math.max(0, (x / LW) | 0));
+      } else hoverLane = -1;
+    } else if (activePointers.has(e.pointerId)) {
+      const entry = activePointers.get(e.pointerId);
+      if (y > TOP && y < BOT && x >= 0 && x <= W) {
+        entry.lane = Math.min(L - 1, Math.max(0, (x / LW) | 0));
+        hoverSide = entry.side; hoverLane = entry.lane;
+      } else {
+        entry.lane = -1; hoverLane = -1;
+      }
+    }
+  });
+
+  cv.addEventListener('pointerup', e => {
+    if (!activePointers.has(e.pointerId)) return;
+    const entry = activePointers.get(e.pointerId);
+    activePointers.delete(e.pointerId);
+    try { cv.releasePointerCapture(e.pointerId); } catch (_) {}
+    if (activePointers.size === 0) hoverLane = -1;
+    if (entry.lane >= 0) dispatchAction({ side: entry.side, action: 'send', lane: entry.lane });
+  });
+
+  cv.addEventListener('pointercancel', e => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 0) hoverLane = -1;
+  });
+
+  cv.addEventListener('pointerleave', e => {
+    if (e.pointerType === 'mouse') hoverLane = -1;
+  });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'm' || e.key === 'M') { btnMute.click(); return; }
+    if (e.key === 'p' || e.key === 'P') { toggleGuide(guideEl.hidden); return; }
+    if (!playing || paused) return;
+    SFX.unlock();
+    const n = '12345'.indexOf(e.key), m = '67890'.indexOf(e.key);
+    if (n >= 0) dispatchAction({ side: 0, action: 'send', lane: n });
+    if (m >= 0 && twoPlayer) dispatchAction({ side: 1, action: 'send', lane: m });
+    if (e.code === 'Space' || e.key === 'e' || e.key === 'E') { e.preventDefault(); dispatchAction({ side: 0, action: 'swap' }); }
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.key === 'q' || e.key === 'Q') && twoPlayer) dispatchAction({ side: 1, action: 'swap' });
+  });
+
+  window.addEventListener('resize', fit);
+  window.onload = () => { loadDiscovery(); renderDiscoveryLog(); reset(); fit(); requestAnimationFrame(loop); };
+})();
+</script>
+</body>
+</html>
