@@ -728,6 +728,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			Sfx.unlock()
 			var lp: Vector2 = _to_local_event(mb.position)
@@ -746,6 +748,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			dispatch_action(side, "send", lane)
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
+		if mm.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		var lp: Vector2 = _to_local_event(mm.position)
 		if lp.y > GameData.TOP and lp.y < GameData.BOT and lp.x >= 0.0 and lp.x <= GameData.W:
 			hover_side = 1 if (two_player and lp.y < GameData.H * 0.5) else 0
