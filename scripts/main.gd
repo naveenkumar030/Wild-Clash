@@ -47,6 +47,9 @@ var _end_is_campaign: bool = false
 var _end_won: bool = false
 var _end_level_id: int = 1
 
+var _quick_mode_key: String = "standard"
+var _quick_ai_diff_key: String = "smart"
+
 var _tab_buttons: Array[GlossyButton] = []
 var _tab_lists: Array[Control] = []
 var _disc_summary: Label = null
@@ -58,11 +61,16 @@ var _pulse_t: float = 0.0
 func _ready() -> void:
 	discovery.load_data()
 	campaign.load_data()
+	_load_settings()
 	_selected_level_id = campaign.unlocked_level
 	_build_backdrop()
 	_build_top_bar()
+	_btn_mute.set_kind("mute" if Sfx.muted else "sound")
 	_build_battlefield()
+	battlefield.mode_key = _quick_mode_key
+	battlefield.ai_diff_key = _quick_ai_diff_key
 	_build_menu_overlay()
+	_menu_overlay.set_muted(Sfx.muted)
 	_build_map_overlay()
 	_build_armory_overlay()
 	_build_crate_overlay()
@@ -71,6 +79,28 @@ func _ready() -> void:
 	_render_discovery_log()
 	_refresh_campaign_ui()
 	_show_only("menu")
+
+func _load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(GameData.SETTINGS_PATH) != OK:
+		return
+	var saved_muted: Variant = cfg.get_value("settings", "muted", false)
+	Sfx.muted = saved_muted if saved_muted is bool else false
+	var saved_mode: String = str(cfg.get_value("settings", "mode", "standard"))
+	if GameData.MODES.has(saved_mode):
+		_quick_mode_key = saved_mode
+	var saved_diff: String = str(cfg.get_value("settings", "ai_diff", "smart"))
+	if GameData.AI_DIFFS.has(saved_diff):
+		_quick_ai_diff_key = saved_diff
+
+func _save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("settings", "muted", Sfx.muted)
+	cfg.set_value("settings", "mode", _quick_mode_key)
+	cfg.set_value("settings", "ai_diff", _quick_ai_diff_key)
+	var err: Error = cfg.save(GameData.SETTINGS_PATH)
+	if err != OK:
+		push_warning("Failed to save settings to %s (error %d)" % [GameData.SETTINGS_PATH, err])
 
 func _process(delta: float) -> void:
 	if _clock_is_stampede and _clock_panel != null:
@@ -219,8 +249,8 @@ func _make_pill_button(label_txt: String, style: String = "glass", icon: String 
 func _build_menu_overlay() -> void:
 	_menu_overlay = MenuView.new()
 	_menu_overlay.campaign_data = campaign
-	_menu_overlay.mode_key = battlefield.mode_key
-	_menu_overlay.ai_diff_key = battlefield.ai_diff_key
+	_menu_overlay.mode_key = _quick_mode_key
+	_menu_overlay.ai_diff_key = _quick_ai_diff_key
 	_menu_overlay.levels_pressed.connect(func() -> void:
 		Sfx.unlock()
 		_open_campaign_map()
@@ -243,17 +273,21 @@ func _build_menu_overlay() -> void:
 	)
 	_menu_overlay.mode_cycled.connect(func() -> void:
 		Sfx.unlock()
-		var idx: int = GameData.MODE_KEYS.find(battlefield.mode_key)
-		battlefield.mode_key = GameData.MODE_KEYS[(idx + 1) % GameData.MODE_KEYS.size()]
-		_menu_overlay.mode_key = battlefield.mode_key
+		var idx: int = GameData.MODE_KEYS.find(_quick_mode_key)
+		_quick_mode_key = GameData.MODE_KEYS[(idx + 1) % GameData.MODE_KEYS.size()]
+		battlefield.mode_key = _quick_mode_key
+		_menu_overlay.mode_key = _quick_mode_key
 		_menu_overlay.refresh()
+		_save_settings()
 	)
 	_menu_overlay.diff_cycled.connect(func() -> void:
 		Sfx.unlock()
-		var idx: int = GameData.AI_DIFF_KEYS.find(battlefield.ai_diff_key)
-		battlefield.ai_diff_key = GameData.AI_DIFF_KEYS[(idx + 1) % GameData.AI_DIFF_KEYS.size()]
-		_menu_overlay.ai_diff_key = battlefield.ai_diff_key
+		var idx: int = GameData.AI_DIFF_KEYS.find(_quick_ai_diff_key)
+		_quick_ai_diff_key = GameData.AI_DIFF_KEYS[(idx + 1) % GameData.AI_DIFF_KEYS.size()]
+		battlefield.ai_diff_key = _quick_ai_diff_key
+		_menu_overlay.ai_diff_key = _quick_ai_diff_key
 		_menu_overlay.refresh()
+		_save_settings()
 	)
 	_menu_overlay.mute_toggled.connect(_on_toggle_mute)
 	add_child(_menu_overlay)
@@ -855,6 +889,8 @@ func _show_only(which: String) -> void:
 		_clock_panel.visible = battlefield.playing
 
 func _start_game(is_duo: bool) -> void:
+	battlefield.mode_key = _quick_mode_key
+	battlefield.ai_diff_key = _quick_ai_diff_key
 	battlefield.start_game(is_duo)
 	_show_only("none")
 
@@ -864,6 +900,7 @@ func _on_toggle_mute() -> void:
 	_btn_mute.set_kind("mute" if Sfx.muted else "sound")
 	if _menu_overlay != null:
 		_menu_overlay.set_muted(Sfx.muted)
+	_save_settings()
 
 func _toggle_guide(show: bool) -> void:
 	battlefield.set_paused(show)
@@ -884,6 +921,8 @@ func _on_toggle_guide() -> void:
 
 func _on_go_home() -> void:
 	battlefield.stop_to_menu()
+	battlefield.mode_key = _quick_mode_key
+	battlefield.ai_diff_key = _quick_ai_diff_key
 	_refresh_campaign_ui()
 	_show_only("menu")
 

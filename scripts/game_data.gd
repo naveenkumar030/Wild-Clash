@@ -17,6 +17,7 @@ const MUTATE_STRUGGLE_DUR: float = 2.8
 const ABSORB_DUR: float = 6.5
 const STAMPEDE_TIME: float = 90.0
 const DISCOVERY_PATH: String = "user://wild_clash_discovery_v1.json"
+const SETTINGS_PATH: String = "user://wild_clash_settings.cfg"
 
 const MUT_META: Array[Dictionary] = [
 	{"id": "amphibious", "name": "Amphibious"},
