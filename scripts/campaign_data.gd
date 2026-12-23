@@ -504,10 +504,13 @@ func record_level_result(level_id: int, won: bool, hp_left: int) -> Dictionary:
 		# Award Credit Box!
 		var rc: String = str(def.get("reward_crate", ""))
 		if not rc.is_empty():
-			if is_first_clear or bool(def.get("is_boss", false)):
-				var qty: int = 3 if (level_id == 100 and is_first_clear) else 1
+			if is_first_clear:
+				var qty: int = 3 if level_id == 100 else 1
 				crates[rc] = int(crates.get(rc, 0)) + qty
 				earned_crate = "%dx %s" % [qty, str(CRATE_DEFS[rc]["name"])]
+			elif bool(def.get("is_boss", false)):
+				crates["normal"] = int(crates.get("normal", 0)) + 1
+				earned_crate = "1x %s" % str(CRATE_DEFS["normal"]["name"])
 		elif is_first_clear and level_id % 3 == 0:
 			crates["normal"] = int(crates.get("normal", 0)) + 1
 			earned_crate = "1x NORMAL BOX"
