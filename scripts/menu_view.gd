@@ -251,6 +251,8 @@ func _gui_input(event: InputEvent) -> void:
 	var pos := Vector2.ZERO
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			hit = true
 			pos = mb.position

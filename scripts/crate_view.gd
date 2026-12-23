@@ -259,6 +259,8 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
+		if mm.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		_hover_item = -1
 		for i in _item_rects.size():
 			if _item_rects[i].has_point(mm.position):
@@ -267,6 +269,8 @@ func _gui_input(event: InputEvent) -> void:
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if _hover_item >= 0 else Control.CURSOR_ARROW
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			for i in _item_rects.size():
 				if _item_rects[i].has_point(mb.position):
