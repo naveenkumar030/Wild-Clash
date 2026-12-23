@@ -162,3 +162,92 @@ static func format_clock(sec: float) -> String:
 	var m: int = s / 60
 	var r: int = s % 60
 	return "%d:%02d" % [m, r]
+
+static func _read_json_dict(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var file: FileAccess = FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var raw: String = file.get_as_text()
+	file.close()
+	if raw.strip_edges().is_empty():
+		return null
+	var json := JSON.new()
+	if json.parse(raw) != OK:
+		return null
+	if json.data is Dictionary:
+		return json.data
+	return null
+
+static func load_json_with_backup(path: String) -> Dictionary:
+	var main_data: Variant = _read_json_dict(path)
+	if main_data is Dictionary:
+		return main_data
+	if FileAccess.file_exists(path):
+		push_warning("Save file corrupt or unreadable, trying backup: %s" % path)
+	var bak_path: String = path + ".bak"
+	var bak_data: Variant = _read_json_dict(bak_path)
+	if bak_data is Dictionary:
+		push_warning("Recovered save from backup: %s" % bak_path)
+		return bak_data
+	return {}
+
+static func save_json_atomic(path: String, data: Dictionary) -> bool:
+	var json_text: String = JSON.stringify(data)
+	var expected_bytes: int = json_text.to_utf8_buffer().size()
+	var tmp_path: String = path + ".tmp"
+	var bak_path: String = path + ".bak"
+	var bak_tmp_path: String = bak_path + ".tmp"
+
+	var file: FileAccess = FileAccess.open(tmp_path, FileAccess.WRITE)
+	if file == null:
+		push_warning("Failed to open temp save for writing: %s (error %d)" % [tmp_path, FileAccess.get_open_error()])
+		return false
+	file.store_string(json_text)
+	file.flush()
+	var write_err: Error = file.get_error()
+	file.close()
+	if write_err != OK:
+		push_warning("Failed writing temp save: %s (error %d)" % [tmp_path, write_err])
+		return false
+
+	var check_file: FileAccess = FileAccess.open(tmp_path, FileAccess.READ)
+	if check_file == null or check_file.get_length() != expected_bytes:
+		if check_file != null:
+			check_file.close()
+		push_warning("Temp save verification failed: %s" % tmp_path)
+		return false
+	check_file.close()
+
+	var abs_path: String = ProjectSettings.globalize_path(path)
+	var abs_tmp: String = ProjectSettings.globalize_path(tmp_path)
+	var abs_bak: String = ProjectSettings.globalize_path(bak_path)
+	var abs_bak_tmp: String = ProjectSettings.globalize_path(bak_tmp_path)
+
+	var main_valid: bool = _read_json_dict(path) is Dictionary
+	var backup_ok: bool = false
+	# Only back up an existing main save if it parses cleanly, so a corrupt main
+	# file never overwrites a good backup.
+	if main_valid:
+		var copy_err: Error = DirAccess.copy_absolute(abs_path, abs_bak_tmp)
+		if copy_err == OK:
+			var bak_ren_err: Error = DirAccess.rename_absolute(abs_bak_tmp, abs_bak)
+			if bak_ren_err == OK:
+				backup_ok = true
+			else:
+				push_warning("Failed to rotate backup save: %s (error %d)" % [bak_path, bak_ren_err])
+				DirAccess.remove_absolute(abs_bak_tmp)
+		else:
+			push_warning("Failed to copy backup save: %s (error %d)" % [bak_tmp_path, copy_err])
+
+	var ren_err: Error = DirAccess.rename_absolute(abs_tmp, abs_path)
+	if ren_err != OK and (backup_ok or not main_valid) and FileAccess.file_exists(path):
+		# Fallback for filesystems where rename refuses to replace an existing target.
+		var rm_err: Error = DirAccess.remove_absolute(abs_path)
+		if rm_err == OK:
+			ren_err = DirAccess.rename_absolute(abs_tmp, abs_path)
+	if ren_err != OK:
+		push_warning("Atomic rename failed for %s (error %d)" % [path, ren_err])
+		return false
+	return true

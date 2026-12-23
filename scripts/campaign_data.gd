@@ -214,40 +214,32 @@ func _init() -> void:
 		animal_tiers[k] = 0
 
 func load_data() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
+	var parsed: Dictionary = GameData.load_json_with_backup(SAVE_PATH)
+	if parsed.is_empty():
 		return
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
-		return
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
-	if parsed is Dictionary:
-		unlocked_level = clampi(int(parsed.get("unlocked_level", 1)), 1, MAX_LEVEL)
-		coins = maxi(0, int(parsed.get("coins", 0)))
-		if parsed.get("stars") is Dictionary:
-			stars = parsed["stars"].duplicate()
-		if parsed.get("animal_tiers") is Dictionary:
-			var saved_t: Dictionary = parsed["animal_tiers"]
-			for k in GameData.ANIMAL_KEYS:
-				animal_tiers[k] = clampi(int(saved_t.get(k, 0)), 0, ARMOR_TIERS.size() - 1)
-		if parsed.get("crates") is Dictionary:
-			var sc: Dictionary = parsed["crates"]
-			for ck in CRATE_KEYS:
-				crates[ck] = maxi(0, int(sc.get(ck, 0)))
-		if parsed.get("owned_items") is Dictionary:
-			owned_items = parsed["owned_items"].duplicate()
-		if parsed.get("equipped") is Dictionary:
-			var se: Dictionary = parsed["equipped"]
-			for slot_k in ["armor", "weapon", "charm"]:
-				var iid: String = str(se.get(slot_k, ""))
-				if not iid.is_empty() and owned_items.has(iid):
-					equipped[slot_k] = iid
+	unlocked_level = clampi(int(parsed.get("unlocked_level", 1)), 1, MAX_LEVEL)
+	coins = maxi(0, int(parsed.get("coins", 0)))
+	if parsed.get("stars") is Dictionary:
+		stars = parsed["stars"].duplicate()
+	if parsed.get("animal_tiers") is Dictionary:
+		var saved_t: Dictionary = parsed["animal_tiers"]
+		for k in GameData.ANIMAL_KEYS:
+			animal_tiers[k] = clampi(int(saved_t.get(k, 0)), 0, ARMOR_TIERS.size() - 1)
+	if parsed.get("crates") is Dictionary:
+		var sc: Dictionary = parsed["crates"]
+		for ck in CRATE_KEYS:
+			crates[ck] = maxi(0, int(sc.get(ck, 0)))
+	if parsed.get("owned_items") is Dictionary:
+		owned_items = parsed["owned_items"].duplicate()
+	if parsed.get("equipped") is Dictionary:
+		var se: Dictionary = parsed["equipped"]
+		for slot_k in ["armor", "weapon", "charm"]:
+			var iid: String = str(se.get(slot_k, ""))
+			if not iid.is_empty() and owned_items.has(iid):
+				equipped[slot_k] = iid
 
 func save_data() -> void:
-	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if file == null:
-		return
-	file.store_string(JSON.stringify({
+	GameData.save_json_atomic(SAVE_PATH, {
 		"unlocked_level": unlocked_level,
 		"coins": coins,
 		"stars": stars,
@@ -255,8 +247,7 @@ func save_data() -> void:
 		"crates": crates,
 		"owned_items": owned_items,
 		"equipped": equipped,
-	}))
-	file.close()
+	})
 
 func get_level_def(level_id: int) -> Dictionary:
 	_build_levels()
