@@ -16,7 +16,7 @@ const H: float = 736.0
 
 var campaign_data: CampaignData = null
 var mode_key: String = "standard"
-var ai_diff_key: String = "normal"
+var ai_diff_key: String = "smart"
 
 var _bg_tex: Texture2D = null
 var _logo_tex: Texture2D = null
