@@ -4,7 +4,7 @@ extends RefCounted
 static func font() -> Font:
 	return ThemeDB.fallback_font
 
-static func oval(ci: CanvasItem, cx: float, cy: float, rx: float, ry: float, color: Color, segments: int = 24) -> void:
+static func oval(ci: CanvasItem, cx: float, cy: float, rx: float, ry: float, color: Color, segments: int = 28) -> void:
 	if rx <= 0.1 or ry <= 0.1:
 		return
 	var pts := PackedVector2Array()
@@ -13,6 +13,10 @@ static func oval(ci: CanvasItem, cx: float, cy: float, rx: float, ry: float, col
 		var a: float = float(i) * TAU / float(segments)
 		pts[i] = Vector2(cx + cos(a) * rx, cy + sin(a) * ry)
 	ci.draw_colored_polygon(pts, color)
+	if color.a >= 0.9:
+		var closed := PackedVector2Array(pts)
+		closed.append(pts[0])
+		ci.draw_polyline(closed, color, 1.1, true)
 
 static func oval_stroke(ci: CanvasItem, cx: float, cy: float, rx: float, ry: float, color: Color, width: float = 2.0, segments: int = 28) -> void:
 	if rx <= 0.1 or ry <= 0.1:
@@ -92,6 +96,8 @@ static func text_mid(
 		ci.draw_string(f, Vector2(x, baseline), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, s, color)
 
 static func draw_star(ci: CanvasItem, cx: float, cy: float, outer_r: float, inner_r: float, color: Color, points: int = 5) -> void:
+	if outer_r < 0.4 or inner_r < 0.2:
+		return
 	var poly := PackedVector2Array()
 	var total: int = points * 2
 	poly.resize(total)
@@ -102,6 +108,8 @@ static func draw_star(ci: CanvasItem, cx: float, cy: float, outer_r: float, inne
 	ci.draw_colored_polygon(poly, color)
 
 static func draw_sparkle(ci: CanvasItem, cx: float, cy: float, r: float, color: Color) -> void:
+	if r < 0.4:
+		return
 	var poly := PackedVector2Array([
 		Vector2(cx, cy - r),
 		Vector2(cx + r * 0.28, cy - r * 0.28),
@@ -158,6 +166,30 @@ static func draw_chevron(ci: CanvasItem, cx: float, cy: float, r: float, point_d
 static func draw_down_arrow(ci: CanvasItem, cx: float, cy: float, r: float, color: Color) -> void:
 	ci.draw_line(Vector2(cx, cy - r * 0.78), Vector2(cx, cy + r * 0.22), color, maxf(1.6, r * 0.35), true)
 	tri(ci, color, Vector2(cx - r * 0.65, cy + r * 0.1), Vector2(cx + r * 0.65, cy + r * 0.1), Vector2(cx, cy + r * 0.82))
+
+static func draw_shield_icon(ci: CanvasItem, cx: float, cy: float, r: float, fill_col: Color, border_col: Color = Color("#13241a")) -> void:
+	var pts := PackedVector2Array([
+		Vector2(cx, cy - r),
+		Vector2(cx + r * 0.82, cy - r * 0.56),
+		Vector2(cx + r * 0.68, cy + r * 0.28),
+		Vector2(cx, cy + r),
+		Vector2(cx - r * 0.68, cy + r * 0.28),
+		Vector2(cx - r * 0.82, cy - r * 0.56),
+	])
+	ci.draw_colored_polygon(pts, fill_col)
+	var closed := PackedVector2Array(pts)
+	closed.append(pts[0])
+	ci.draw_polyline(closed, border_col, maxf(1.2, r * 0.18), true)
+
+static func draw_padlock(ci: CanvasItem, cx: float, cy: float, r: float, color: Color) -> void:
+	ci.draw_arc(Vector2(cx, cy - r * 0.22), r * 0.42, PI, TAU, 10, color, maxf(1.8, r * 0.22), true)
+	round_rect(ci, Rect2(cx - r * 0.62, cy - r * 0.18, r * 1.24, r * 0.96), r * 0.2, color)
+	oval(ci, cx, cy + r * 0.28, r * 0.16, r * 0.16, Color("#153123"), 8)
+
+static func draw_coin_icon(ci: CanvasItem, cx: float, cy: float, r: float) -> void:
+	oval(ci, cx, cy, r, r, Color("#ffc531"), 16)
+	oval_stroke(ci, cx, cy, r * 0.72, r * 0.72, Color("#a87800"), maxf(1.2, r * 0.16), 14)
+	oval(ci, cx - r * 0.22, cy - r * 0.22, r * 0.22, r * 0.14, Color(1.0, 0.98, 0.85, 0.75), 8)
 
 static func draw_sit_icon(ci: CanvasItem, id: String, cx: float, cy: float, r: float) -> void:
 	match id:

@@ -55,15 +55,27 @@ const MODES: Dictionary = {
 }
 const MODE_KEYS: Array[String] = ["standard", "classic", "chaos"]
 
+const GRAVITY: float = 520.0
+const SPRING_SCALE_K: float = 190.0
+const SPRING_SCALE_DAMP: float = 15.0
+const SPRING_X_K: float = 42.0
+const SPRING_X_DAMP: float = 7.5
+const SPRING_ROT_K: float = 55.0
+const SPRING_ROT_DAMP: float = 8.0
+const CAM_SPRING_K: float = 280.0
+const CAM_SPRING_DAMP: float = 16.0
+const DUST_WIND_ACCEL: float = 54.0
+const FLOOD_SWIRL_ACCEL: float = 20.0
+
 const ANIMALS: Dictionary = {
-	"lion":     {"name": "Lion",     "p": 4.0, "hp": 12, "s": 46.0,  "c": Color("#f2a93b"), "role": "predator", "flying": false},
-	"tiger":    {"name": "Tiger",    "p": 3.0, "hp": 10, "s": 82.0,  "c": Color("#f57c22"), "role": "predator", "flying": false},
-	"croc":     {"name": "Croc",     "p": 4.0, "hp": 15, "s": 36.0,  "c": Color("#4f9d4a"), "role": "predator", "flying": false},
-	"sheep":    {"name": "Sheep",    "p": 1.0, "hp": 6,  "s": 54.0,  "c": Color("#f7f4eb"), "role": "prey",     "eat_time": 1.8, "flying": false},
-	"deer":     {"name": "Deer",     "p": 2.0, "hp": 7,  "s": 96.0,  "c": Color("#b87c4b"), "role": "prey",     "eat_time": 2.5, "flying": false},
-	"elephant": {"name": "Elephant", "p": 7.0, "hp": 22, "s": 30.0,  "c": Color("#9aa7b8"), "role": "heavy",    "flying": false},
-	"rhino":    {"name": "Rhino",    "p": 5.0, "hp": 16, "s": 48.0,  "c": Color("#8d8478"), "role": "heavy",    "flying": false},
-	"eagle":    {"name": "Eagle",    "p": 2.0, "hp": 7,  "s": 112.0, "c": Color("#7a4a2b"), "role": "air",      "flying": true},
+	"lion":     {"name": "Lion",     "p": 4.0, "hp": 12, "s": 46.0,  "c": Color("#f2a93b"), "role": "predator", "flying": false, "mass": 1.9, "restitution": 0.34},
+	"tiger":    {"name": "Tiger",    "p": 3.0, "hp": 10, "s": 82.0,  "c": Color("#f57c22"), "role": "predator", "flying": false, "mass": 1.5, "restitution": 0.42},
+	"croc":     {"name": "Croc",     "p": 4.0, "hp": 15, "s": 36.0,  "c": Color("#4f9d4a"), "role": "predator", "flying": false, "mass": 2.6, "restitution": 0.16},
+	"sheep":    {"name": "Sheep",    "p": 1.0, "hp": 6,  "s": 54.0,  "c": Color("#f7f4eb"), "role": "prey",     "eat_time": 1.8, "flying": false, "mass": 0.85, "restitution": 0.52},
+	"deer":     {"name": "Deer",     "p": 2.0, "hp": 7,  "s": 96.0,  "c": Color("#b87c4b"), "role": "prey",     "eat_time": 2.5, "flying": false, "mass": 1.0, "restitution": 0.48},
+	"elephant": {"name": "Elephant", "p": 7.0, "hp": 22, "s": 30.0,  "c": Color("#9aa7b8"), "role": "heavy",    "flying": false, "mass": 4.5, "restitution": 0.14},
+	"rhino":    {"name": "Rhino",    "p": 5.0, "hp": 16, "s": 48.0,  "c": Color("#8d8478"), "role": "heavy",    "flying": false, "mass": 3.2, "restitution": 0.28},
+	"eagle":    {"name": "Eagle",    "p": 2.0, "hp": 7,  "s": 112.0, "c": Color("#7a4a2b"), "role": "air",      "flying": true,  "mass": 0.7, "restitution": 0.55},
 }
 const ANIMAL_KEYS: Array[String] = ["lion", "tiger", "croc", "sheep", "deer", "elephant", "rhino", "eagle"]
 

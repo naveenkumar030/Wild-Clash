@@ -1,8 +1,10 @@
 extends Control
 
 var discovery := Discovery.new()
+var campaign := CampaignData.new()
 var battlefield: Battlefield = null
 
+var _top_bar: Control = null
 var _clock_panel: PanelContainer = null
 var _clock_label: Label = null
 var _clock_normal_sb: StyleBoxFlat = null
@@ -14,21 +16,38 @@ var _btn_mute: IconButton = null
 var _btn_guide: IconButton = null
 var _btn_home: IconButton = null
 
-var _menu_overlay: PanelContainer = null
-var _end_overlay: PanelContainer = null
+var _menu_overlay: MenuView = null
+var _end_overlay: EndView = null
 var _guide_overlay: PanelContainer = null
+var _map_overlay: Control = null
+var _armory_overlay: ArmoryView = null
+var _crate_overlay: CrateView = null
 
-var _mode_buttons: Dictionary = {}
-var _diff_buttons: Dictionary = {}
-var _mode_desc_label: Label = null
+var _campaign_map: CampaignMap = null
+var _map_scroll: ScrollContainer = null
+var _map_coins_lbl: Label = null
+var _map_stars_lbl: Label = null
+var _map_armory_btn: GlossyButton = null
+var _map_crates_btn: GlossyButton = null
+var _brief_panel: PanelContainer = null
+var _brief_title: Label = null
+var _brief_reward: Label = null
+var _brief_play_btn: GlossyButton = null
+var _selected_level_id: int = 1
+var _map_scroll_target: float = -1.0
+var _map_scroll_f: float = 0.0
+var _map_biome_col := Color("#ffc531")
+var _map_biome_target := Color("#ffc531")
 
-var _end_title: Label = null
-var _end_msg: Label = null
-var _st_head0: Label = null
-var _st_head1: Label = null
-var _stat_labels: Dictionary = {}
+var _return_to_from_armory: String = "map"
+var _return_to_from_crates: String = "menu"
+var _return_to_from_guide: String = "menu"
 
-var _tab_buttons: Array[Button] = []
+var _end_is_campaign: bool = false
+var _end_won: bool = false
+var _end_level_id: int = 1
+
+var _tab_buttons: Array[GlossyButton] = []
 var _tab_lists: Array[Control] = []
 var _disc_summary: Label = null
 var _disc_muts: HFlowContainer = null
@@ -38,13 +57,19 @@ var _pulse_t: float = 0.0
 
 func _ready() -> void:
 	discovery.load_data()
+	campaign.load_data()
+	_selected_level_id = campaign.unlocked_level
 	_build_backdrop()
 	_build_top_bar()
 	_build_battlefield()
 	_build_menu_overlay()
+	_build_map_overlay()
+	_build_armory_overlay()
+	_build_crate_overlay()
 	_build_end_overlay()
 	_build_guide_overlay()
 	_render_discovery_log()
+	_refresh_campaign_ui()
 	_show_only("menu")
 
 func _process(delta: float) -> void:
@@ -56,6 +81,21 @@ func _process(delta: float) -> void:
 	elif _clock_panel != null and _clock_panel.scale != Vector2.ONE:
 		_clock_panel.scale = Vector2.ONE
 
+	if _map_overlay != null and _map_overlay.visible and _map_scroll != null and _campaign_map != null:
+		if _map_scroll_target >= 0.0:
+			_map_scroll_f = lerpf(_map_scroll_f, _map_scroll_target, minf(1.0, delta * 7.5))
+			_map_scroll.scroll_vertical = int(round(_map_scroll_f))
+			if absf(_map_scroll_f - _map_scroll_target) < 1.5:
+				_map_scroll.scroll_vertical = int(round(_map_scroll_target))
+				_map_scroll_target = -1.0
+		_campaign_map.scroll_offset_y = float(_map_scroll.scroll_vertical)
+		# Smoothly tint Briefing Card rim to match the currently viewed biome
+		_map_biome_col = _map_biome_col.lerp(_map_biome_target, minf(1.0, delta * 4.5))
+		if _brief_panel != null:
+			var bsb: StyleBoxFlat = _brief_panel.get_theme_stylebox("panel") as StyleBoxFlat
+			if bsb != null:
+				bsb.border_color = _map_biome_col
+
 func _build_backdrop() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color("#122a1e")
@@ -65,6 +105,7 @@ func _build_backdrop() -> void:
 
 func _build_top_bar() -> void:
 	var bar := Control.new()
+	_top_bar = bar
 	bar.position = Vector2(0, 0)
 	bar.size = Vector2(GameData.W, GameData.TOP_BAR_H)
 	add_child(bar)
@@ -75,8 +116,10 @@ func _build_top_bar() -> void:
 	hbox.add_theme_constant_override("separation", 6)
 	bar.add_child(hbox)
 
-	_clock_normal_sb = DrawUtil.make_stylebox(Color(0.055, 0.141, 0.098, 0.88), Color(1.0, 0.773, 0.192, 0.34), 9, 1, 10, 2)
-	_clock_stampede_sb = DrawUtil.make_stylebox(Color(0.75, 0.24, 0.08, 0.96), Color("#ff7b3b"), 9, 1, 10, 2)
+	_clock_normal_sb = DrawUtil.make_stylebox(Color(0.065, 0.175, 0.125, 0.94), Color(1.0, 0.773, 0.192, 0.55), 10, 1, 11, 2)
+	_clock_normal_sb.border_width_bottom = 3
+	_clock_stampede_sb = DrawUtil.make_stylebox(Color(0.82, 0.27, 0.08, 0.98), Color("#ff9c42"), 10, 1, 11, 2)
+	_clock_stampede_sb.border_width_bottom = 3
 
 	_clock_panel = PanelContainer.new()
 	_clock_panel.add_theme_stylebox_override("panel", _clock_normal_sb)
@@ -141,6 +184,7 @@ func _draw_clock_icon() -> void:
 func _build_battlefield() -> void:
 	battlefield = Battlefield.new()
 	battlefield.discovery = discovery
+	battlefield.campaign_data = campaign
 	battlefield.position = Vector2(0, GameData.TOP_BAR_H)
 	battlefield.clock_updated.connect(_on_clock_updated)
 	battlefield.match_ended.connect(_on_match_ended)
@@ -156,275 +200,358 @@ func _make_overlay_shell() -> PanelContainer:
 	add_child(ov)
 	return ov
 
-func _make_cta_button(label_txt: String, style: String = "primary") -> Button:
-	var btn := Button.new()
-	btn.text = label_txt
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+func _make_cta_button(label_txt: String, style: String = "gold", icon: String = "", font_size: int = 15) -> GlossyButton:
+	var btn := GlossyButton.new()
+	var mapped_style: String = style
+	if style == "primary": mapped_style = "gold"
+	elif style == "secondary": mapped_style = "blue"
+	elif style == "tertiary": mapped_style = "glass"
+	btn.setup(label_txt, mapped_style, icon, font_size, 12.0, 4.0)
 	btn.custom_minimum_size = Vector2(220, 42)
-	btn.add_theme_font_size_override("font_size", 16)
-	if style == "primary":
-		btn.add_theme_stylebox_override("normal", DrawUtil.make_stylebox(Color("#ffc531"), Color("#a87800"), 12, 2, 16, 8))
-		btn.add_theme_stylebox_override("hover", DrawUtil.make_stylebox(Color("#ffd65e"), Color("#a87800"), 12, 2, 16, 8))
-		btn.add_theme_stylebox_override("pressed", DrawUtil.make_stylebox(Color("#e6ae1f"), Color("#876000"), 12, 2, 16, 8))
-		btn.add_theme_color_override("font_color", Color("#2a1c00"))
-		btn.add_theme_color_override("font_hover_color", Color("#2a1c00"))
-		btn.add_theme_color_override("font_pressed_color", Color("#2a1c00"))
-	elif style == "secondary":
-		btn.add_theme_stylebox_override("normal", DrawUtil.make_stylebox(Color("#1f5a8a"), Color("#6cc0ff"), 12, 2, 16, 8))
-		btn.add_theme_stylebox_override("hover", DrawUtil.make_stylebox(Color("#2a6ea3"), Color("#8cd0ff"), 12, 2, 16, 8))
-		btn.add_theme_stylebox_override("pressed", DrawUtil.make_stylebox(Color("#17476e"), Color("#56aef5"), 12, 2, 16, 8))
-		btn.add_theme_color_override("font_color", Color("#fff8e7"))
-	else:
-		btn.add_theme_stylebox_override("normal", DrawUtil.make_stylebox(Color(1, 1, 1, 0.08), Color(1.0, 0.773, 0.192, 0.35), 12, 1, 16, 7))
-		btn.add_theme_stylebox_override("hover", DrawUtil.make_stylebox(Color(1, 1, 1, 0.16), Color(1.0, 0.773, 0.192, 0.65), 12, 1, 16, 7))
-		btn.add_theme_stylebox_override("pressed", DrawUtil.make_stylebox(Color(1, 1, 1, 0.12), Color("#ffc531"), 12, 1, 16, 7))
-		btn.add_theme_color_override("font_color", Color("#ffe9a8"))
-	var fg_main: Color = Color("#2a1c00") if style == "primary" else (Color("#fff8e7") if style == "secondary" else Color("#ffe9a8"))
-	btn.add_theme_color_override("font_color", fg_main)
-	btn.add_theme_color_override("font_hover_color", fg_main)
-	btn.add_theme_color_override("font_pressed_color", fg_main)
-	btn.add_theme_color_override("font_focus_color", fg_main)
 	return btn
 
-func _make_pill_button(label_txt: String) -> Button:
-	var btn := Button.new()
-	btn.text = label_txt
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.add_theme_font_size_override("font_size", 12)
+func _make_pill_button(label_txt: String, style: String = "glass", icon: String = "", font_size: int = 11) -> GlossyButton:
+	var btn := GlossyButton.new()
+	btn.setup(label_txt, style, icon, font_size, 9.0, 3.0)
+	btn.custom_minimum_size = Vector2(72, 29)
 	return btn
-
-func _style_mode_pills() -> void:
-	for k in _mode_buttons.keys():
-		var btn: Button = _mode_buttons[k]
-		var active: bool = (k == battlefield.mode_key)
-		if active:
-			var sb_a := DrawUtil.make_stylebox(Color(1.0, 0.773, 0.192, 0.24), Color("#ffc531"), 8, 1, 12, 5)
-			btn.add_theme_stylebox_override("normal", sb_a)
-			btn.add_theme_stylebox_override("hover", DrawUtil.make_stylebox(Color(1.0, 0.773, 0.192, 0.30), Color("#ffc531"), 8, 1, 12, 5))
-			btn.add_theme_stylebox_override("pressed", sb_a)
-			btn.add_theme_stylebox_override("focus", sb_a)
-			btn.add_theme_color_override("font_color", Color("#ffe885"))
-			btn.add_theme_color_override("font_hover_color", Color("#fff2b2"))
-			btn.add_theme_color_override("font_pressed_color", Color("#ffe885"))
-		else:
-			var sb_i := DrawUtil.make_stylebox(Color(0, 0, 0, 0.28), Color(1, 1, 1, 0.12), 8, 1, 12, 5)
-			btn.add_theme_stylebox_override("normal", sb_i)
-			btn.add_theme_stylebox_override("hover", DrawUtil.make_stylebox(Color(1, 1, 1, 0.10), Color(1, 1, 1, 0.28), 8, 1, 12, 5))
-			btn.add_theme_stylebox_override("pressed", sb_i)
-			btn.add_theme_stylebox_override("focus", sb_i)
-			btn.add_theme_color_override("font_color", Color("#c7e2cf"))
-			btn.add_theme_color_override("font_hover_color", Color.WHITE)
-			btn.add_theme_color_override("font_pressed_color", Color("#c7e2cf"))
-	if _mode_desc_label != null:
-		_mode_desc_label.text = str(GameData.MODES[battlefield.mode_key]["desc"])
-
-func _style_diff_pills() -> void:
-	for k in _diff_buttons.keys():
-		var btn: Button = _diff_buttons[k]
-		var active: bool = (k == battlefield.ai_diff_key)
-		if active:
-			var sb_a := DrawUtil.make_stylebox(Color(0.227, 0.910, 0.816, 0.22), Color(0.227, 0.910, 0.816, 0.65), 6, 1, 10, 4)
-			btn.add_theme_stylebox_override("normal", sb_a)
-			btn.add_theme_stylebox_override("hover", DrawUtil.make_stylebox(Color(0.227, 0.910, 0.816, 0.28), Color(0.227, 0.910, 0.816, 0.8), 6, 1, 10, 4))
-			btn.add_theme_stylebox_override("pressed", sb_a)
-			btn.add_theme_stylebox_override("focus", sb_a)
-			btn.add_theme_color_override("font_color", Color("#6ef7e4"))
-			btn.add_theme_color_override("font_hover_color", Color("#9afbef"))
-			btn.add_theme_color_override("font_pressed_color", Color("#6ef7e4"))
-		else:
-			var sb_i := DrawUtil.make_stylebox(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0), 6, 0, 10, 4)
-			btn.add_theme_stylebox_override("normal", sb_i)
-			btn.add_theme_stylebox_override("hover", DrawUtil.make_stylebox(Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), 6, 0, 10, 4))
-			btn.add_theme_stylebox_override("pressed", sb_i)
-			btn.add_theme_stylebox_override("focus", sb_i)
-			btn.add_theme_color_override("font_color", Color("#c7e2cf"))
-			btn.add_theme_color_override("font_hover_color", Color.WHITE)
-			btn.add_theme_color_override("font_pressed_color", Color("#c7e2cf"))
 
 func _build_menu_overlay() -> void:
-	_menu_overlay = _make_overlay_shell()
-	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 10)
-	_menu_overlay.add_child(vbox)
-
-	# Wild Clash minimal logo
-	var logo := TextureRect.new()
-	logo.texture = load("res://logo_menu.png")
-	logo.custom_minimum_size = Vector2(290, 184)
-	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(logo)
-
-	var msg := Label.new()
-	msg.text = "One sunlit grassland. Evolve animals, forge Mutations in dynamic Situations, and absorb Food-Chain traits!"
-	msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	msg.add_theme_font_size_override("font_size", 13)
-	msg.add_theme_color_override("font_color", Color("#e5f2e8"))
-	vbox.add_child(msg)
-
-	# Mode selector
-	var mode_row := HBoxContainer.new()
-	mode_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	mode_row.add_theme_constant_override("separation", 6)
-	for mk in GameData.MODE_KEYS:
-		var btn := _make_pill_button(str(GameData.MODES[mk]["label"]))
-		btn.pressed.connect(func() -> void:
-			Sfx.unlock()
-			battlefield.mode_key = mk
-			_style_mode_pills()
-		)
-		_mode_buttons[mk] = btn
-		mode_row.add_child(btn)
-	vbox.add_child(mode_row)
-
-	_mode_desc_label = Label.new()
-	_mode_desc_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_mode_desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_mode_desc_label.add_theme_font_size_override("font_size", 11)
-	_mode_desc_label.add_theme_color_override("font_color", Color("#ffe28a"))
-	vbox.add_child(_mode_desc_label)
-
-	# Difficulty row
-	var diff_wrap := PanelContainer.new()
-	diff_wrap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	diff_wrap.add_theme_stylebox_override("panel", DrawUtil.make_stylebox(Color(0, 0, 0, 0.24), Color(1, 1, 1, 0.12), 10, 1, 8, 4))
-	vbox.add_child(diff_wrap)
-
-	var diff_row := HBoxContainer.new()
-	diff_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	diff_row.add_theme_constant_override("separation", 5)
-	diff_wrap.add_child(diff_row)
-
-	var diff_lbl := Label.new()
-	diff_lbl.text = "CPU:"
-	diff_lbl.add_theme_font_size_override("font_size", 11)
-	diff_lbl.add_theme_color_override("font_color", Color("#b8d6c2"))
-	diff_row.add_child(diff_lbl)
-
-	for dk in GameData.AI_DIFF_KEYS:
-		var btn := _make_pill_button(str(GameData.AI_DIFFS[dk]["label"]))
-		btn.add_theme_font_size_override("font_size", 11)
-		btn.pressed.connect(func() -> void:
-			Sfx.unlock()
-			battlefield.ai_diff_key = dk
-			_style_diff_pills()
-		)
-		_diff_buttons[dk] = btn
-		diff_row.add_child(btn)
-
-	# Buttons
-	var stack := VBoxContainer.new()
-	stack.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	stack.add_theme_constant_override("separation", 9)
-	vbox.add_child(stack)
-
-	var btn_solo := _make_cta_button("Play vs CPU", "primary")
-	btn_solo.pressed.connect(func() -> void: _start_game(false))
-	stack.add_child(btn_solo)
-
-	var btn_duo := _make_cta_button("2 Player Local", "secondary")
-	btn_duo.pressed.connect(func() -> void: _start_game(true))
-	stack.add_child(btn_duo)
-
-	var btn_guide := _make_cta_button("Field Guide", "tertiary")
-	btn_guide.pressed.connect(func() -> void:
+	_menu_overlay = MenuView.new()
+	_menu_overlay.campaign_data = campaign
+	_menu_overlay.mode_key = battlefield.mode_key
+	_menu_overlay.ai_diff_key = battlefield.ai_diff_key
+	_menu_overlay.levels_pressed.connect(func() -> void:
+		Sfx.unlock()
+		_open_campaign_map()
+	)
+	_menu_overlay.quick_match_pressed.connect(func() -> void: _start_game(false))
+	_menu_overlay.duo_pressed.connect(func() -> void: _start_game(true))
+	_menu_overlay.armory_pressed.connect(func() -> void:
+		Sfx.unlock()
+		_open_armory("menu")
+	)
+	_menu_overlay.crates_pressed.connect(func() -> void:
+		Sfx.unlock()
+		_open_crates("menu", "boxes")
+	)
+	_menu_overlay.guide_pressed.connect(func() -> void:
+		_return_to_from_guide = "menu"
 		_render_discovery_log()
 		battlefield.set_paused(true)
 		_show_only("guide")
 	)
-	stack.add_child(btn_guide)
-
-	var keys_hint := Label.new()
-	keys_hint.text = "1-5 Send • Space/E Swap • M Mute • P Guide (2P: 6-0, Shift/Q)"
-	keys_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	keys_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	keys_hint.add_theme_font_size_override("font_size", 10)
-	keys_hint.add_theme_color_override("font_color", Color("#a9ceb7"))
-	vbox.add_child(keys_hint)
-
-	_style_mode_pills()
-	_style_diff_pills()
+	_menu_overlay.mode_cycled.connect(func() -> void:
+		Sfx.unlock()
+		var idx: int = GameData.MODE_KEYS.find(battlefield.mode_key)
+		battlefield.mode_key = GameData.MODE_KEYS[(idx + 1) % GameData.MODE_KEYS.size()]
+		_menu_overlay.mode_key = battlefield.mode_key
+		_menu_overlay.refresh()
+	)
+	_menu_overlay.diff_cycled.connect(func() -> void:
+		Sfx.unlock()
+		var idx: int = GameData.AI_DIFF_KEYS.find(battlefield.ai_diff_key)
+		battlefield.ai_diff_key = GameData.AI_DIFF_KEYS[(idx + 1) % GameData.AI_DIFF_KEYS.size()]
+		_menu_overlay.ai_diff_key = battlefield.ai_diff_key
+		_menu_overlay.refresh()
+	)
+	_menu_overlay.mute_toggled.connect(_on_toggle_mute)
+	add_child(_menu_overlay)
 
 func _build_end_overlay() -> void:
-	_end_overlay = _make_overlay_shell()
-	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 12)
-	_end_overlay.add_child(vbox)
+	_end_overlay = EndView.new()
+	_end_overlay.primary_pressed.connect(_on_end_primary)
+	_end_overlay.armory_pressed.connect(func() -> void: _open_armory("map"))
+	_end_overlay.map_pressed.connect(_open_campaign_map)
+	_end_overlay.menu_pressed.connect(func() -> void:
+		_refresh_campaign_ui()
+		_show_only("menu")
+	)
+	add_child(_end_overlay)
 
-	_end_title = Label.new()
-	_end_title.text = "VICTORY!"
-	_end_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_end_title.add_theme_font_size_override("font_size", 32)
-	_end_title.add_theme_color_override("font_color", Color("#ffc531"))
-	vbox.add_child(_end_title)
+func _build_map_overlay() -> void:
+	var full_h: float = float(GameData.H + GameData.TOP_BAR_H)
+	_map_overlay = Control.new()
+	_map_overlay.position = Vector2.ZERO
+	_map_overlay.size = Vector2(GameData.W, full_h)
+	_map_overlay.clip_contents = true
+	add_child(_map_overlay)
 
-	_end_msg = Label.new()
-	_end_msg.text = "You conquered the grassland."
-	_end_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_end_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_end_msg.add_theme_font_size_override("font_size", 13)
-	_end_msg.add_theme_color_override("font_color", Color("#e5f2e8"))
-	vbox.add_child(_end_msg)
+	# Solid backdrop beneath map (zero battlefield bleed!)
+	var bg := ColorRect.new()
+	bg.color = Color("#132e1d")
+	bg.position = Vector2.ZERO
+	bg.size = Vector2(GameData.W, full_h)
+	_map_overlay.add_child(bg)
 
-	var table_panel := PanelContainer.new()
-	table_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	table_panel.custom_minimum_size = Vector2(300, 0)
-	table_panel.add_theme_stylebox_override("panel", DrawUtil.make_stylebox(Color(1, 1, 1, 0.06), Color(1.0, 0.773, 0.192, 0.28), 12, 1, 0, 0))
-	vbox.add_child(table_panel)
+	# Full-bleed scrollable Candy Crush painted world map (clean hidden scrollbar, drag + wheel scroll)
+	_map_scroll = ScrollContainer.new()
+	_map_scroll.position = Vector2.ZERO
+	_map_scroll.size = Vector2(GameData.W, full_h)
+	_map_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_map_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_map_scroll.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_map_scroll_target = -1.0
+	)
+	_campaign_map = CampaignMap.new()
+	_campaign_map.campaign_data = campaign
+	_campaign_map.level_selected.connect(_select_level)
+	_campaign_map.biome_changed.connect(func(b: String) -> void:
+		if b == "savanna": _map_biome_target = Color("#ffc531")
+		elif b == "monsoon": _map_biome_target = Color("#48e5f5")
+		else: _map_biome_target = Color("#88e865")
+	)
+	_campaign_map.drag_scroll.connect(func(dy: float) -> void:
+		_map_scroll_target = -1.0
+		_map_scroll.scroll_vertical = maxi(0, _map_scroll.scroll_vertical + int(round(dy)))
+		_map_scroll_f = float(_map_scroll.scroll_vertical)
+	)
+	_map_scroll.add_child(_campaign_map)
+	_map_overlay.add_child(_map_scroll)
 
-	var t_vbox := VBoxContainer.new()
-	t_vbox.add_theme_constant_override("separation", 0)
-	table_panel.add_child(t_vbox)
+	# Floating frosted top bar inside map
+	var top := HBoxContainer.new()
+	top.position = Vector2(10, 8)
+	top.size = Vector2(GameData.W - 20, 32)
+	top.add_theme_constant_override("separation", 6)
+	_map_overlay.add_child(top)
 
-	var head_panel := PanelContainer.new()
-	head_panel.add_theme_stylebox_override("panel", DrawUtil.make_stylebox(Color(0, 0, 0, 0.28), Color(0, 0, 0, 0), 8, 0, 8, 6))
-	t_vbox.add_child(head_panel)
+	var btn_back := _make_pill_button("Menu", "glass", "back", 11)
+	btn_back.custom_minimum_size = Vector2(78, 31)
+	btn_back.icon_size = 6.0
+	btn_back.pressed.connect(func() -> void:
+		_refresh_campaign_ui()
+		_show_only("menu")
+	)
+	top.add_child(btn_back)
 
-	var head_grid := HBoxContainer.new()
-	head_panel.add_child(head_grid)
-	_st_head0 = _make_cell("YOU", Color("#6cc0ff"), 13)
-	var h_mid := _make_cell("STAT", Color("#c7e2cf"), 11)
-	_st_head1 = _make_cell("CPU", Color("#ff8470"), 13)
-	head_grid.add_child(_st_head0)
-	head_grid.add_child(h_mid)
-	head_grid.add_child(_st_head1)
+	var coins_p := PanelContainer.new()
+	coins_p.add_theme_stylebox_override("panel", DrawUtil.make_stylebox(Color(0.14, 0.10, 0.02, 0.90), Color("#ffc531"), 10, 1, 9, 4))
+	var coins_r := HBoxContainer.new()
+	coins_r.add_theme_constant_override("separation", 5)
+	coins_r.alignment = BoxContainer.ALIGNMENT_CENTER
+	var coin_ic := Control.new()
+	coin_ic.custom_minimum_size = Vector2(14, 14)
+	coin_ic.draw.connect(func() -> void: DrawUtil.draw_coin_icon(coin_ic, 7.0, 7.0, 6.2))
+	coins_r.add_child(coin_ic)
+	_map_coins_lbl = Label.new()
+	_map_coins_lbl.text = "0"
+	_map_coins_lbl.add_theme_font_size_override("font_size", 12)
+	_map_coins_lbl.add_theme_color_override("font_color", Color("#ffe885"))
+	coins_r.add_child(_map_coins_lbl)
+	coins_p.add_child(coins_r)
+	top.add_child(coins_p)
 
-	for row_def in [["kos", "KOs"], ["eats", "Meals"], ["evos", "Evos"], ["muts", "Muts"], ["peak_mom", "Peak Mom"]]:
-		var row_p := PanelContainer.new()
-		var row_sb := DrawUtil.make_stylebox(Color(0, 0, 0, 0), Color(1, 1, 1, 0.08), 0, 0, 8, 6)
-		row_sb.border_width_top = 1
-		row_p.add_theme_stylebox_override("panel", row_sb)
-		t_vbox.add_child(row_p)
-		var r_box := HBoxContainer.new()
-		row_p.add_child(r_box)
-		var l0 := _make_cell("0", Color("#fff8e7"), 17)
-		var l_lbl := _make_cell(row_def[1], Color("#c7e2cf"), 11)
-		var l1 := _make_cell("0", Color("#fff8e7"), 17)
-		r_box.add_child(l0)
-		r_box.add_child(l_lbl)
-		r_box.add_child(l1)
-		_stat_labels[row_def[0]] = [l0, l1]
+	var stars_p := PanelContainer.new()
+	stars_p.add_theme_stylebox_override("panel", DrawUtil.make_stylebox(Color(0.05, 0.16, 0.12, 0.90), Color("#3ae8d0"), 10, 1, 9, 4))
+	var stars_r := HBoxContainer.new()
+	stars_r.add_theme_constant_override("separation", 5)
+	stars_r.alignment = BoxContainer.ALIGNMENT_CENTER
+	var star_ic := Control.new()
+	star_ic.custom_minimum_size = Vector2(14, 14)
+	star_ic.draw.connect(func() -> void: DrawUtil.draw_star(star_ic, 7.0, 7.0, 6.5, 2.9, Color("#ffd633")))
+	stars_r.add_child(star_ic)
+	_map_stars_lbl = Label.new()
+	_map_stars_lbl.text = "0/300"
+	_map_stars_lbl.add_theme_font_size_override("font_size", 12)
+	_map_stars_lbl.add_theme_color_override("font_color", Color("#6ef7e4"))
+	stars_r.add_child(_map_stars_lbl)
+	stars_p.add_child(stars_r)
+	top.add_child(stars_p)
 
-	var stack := VBoxContainer.new()
-	stack.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	stack.add_theme_constant_override("separation", 8)
-	vbox.add_child(stack)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_child(sp)
 
-	var btn_rematch := _make_cta_button("Rematch", "primary")
-	btn_rematch.pressed.connect(func() -> void: _start_game(battlefield.two_player))
-	stack.add_child(btn_rematch)
+	_map_armory_btn = _make_pill_button("ARMOR", "blue", "shield", 10)
+	_map_armory_btn.custom_minimum_size = Vector2(78, 31)
+	_map_armory_btn.icon_size = 5.8
+	_map_armory_btn.pressed.connect(func() -> void: _open_armory("map"))
+	top.add_child(_map_armory_btn)
 
-	var btn_menu := _make_cta_button("Menu / Modes", "tertiary")
-	btn_menu.pressed.connect(func() -> void: _show_only("menu"))
-	stack.add_child(btn_menu)
+	_map_crates_btn = _make_pill_button("BOX", "gold", "star", 10)
+	_map_crates_btn.custom_minimum_size = Vector2(68, 31)
+	_map_crates_btn.icon_size = 5.8
+	_map_crates_btn.pressed.connect(func() -> void: _open_crates("map", "boxes"))
+	top.add_child(_map_crates_btn)
+
+	# Quick Chapter Jump Pills on right edge (1 / 21 / 41 / 61 / 81)
+	var jump_col := VBoxContainer.new()
+	jump_col.position = Vector2(GameData.W - 42, 134)
+	jump_col.add_theme_constant_override("separation", 6)
+	for b in CampaignData.BIOMES:
+		var start_lv: int = int(b["start"])
+		var jb := _make_pill_button(str(start_lv), "glass", "", 9)
+		jb.custom_minimum_size = Vector2(32, 24)
+		var target_lv: int = start_lv
+		jb.pressed.connect(func() -> void:
+			Sfx.deploy(clampi((target_lv - 1) / 20, 0, 4))
+			_scroll_map_to_level(target_lv, false)
+		)
+		jump_col.add_child(jb)
+	_map_overlay.add_child(jump_col)
+
+	# Sleek floating bottom level chip + chunky PLAY button (zero dark card covering the map!)
+	var chip := PanelContainer.new()
+	_brief_panel = chip
+	chip.position = Vector2(56, float(GameData.H + GameData.TOP_BAR_H) - 102.0)
+	chip.size = Vector2(GameData.W - 112, 28)
+	var chip_sb := DrawUtil.make_stylebox(Color(0.045, 0.135, 0.090, 0.88), Color("#ffc531"), 12, 1, 12, 4)
+	chip_sb.border_width_bottom = 2
+	chip_sb.shadow_color = Color(0, 0, 0, 0.35)
+	chip_sb.shadow_size = 6
+	chip.add_theme_stylebox_override("panel", chip_sb)
+	_map_overlay.add_child(chip)
+
+	var c_row := HBoxContainer.new()
+	c_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	c_row.add_theme_constant_override("separation", 8)
+	chip.add_child(c_row)
+
+	_brief_title = Label.new()
+	_brief_title.add_theme_font_size_override("font_size", 11)
+	_brief_title.add_theme_color_override("font_color", Color("#fff8e7"))
+	c_row.add_child(_brief_title)
+
+	var coin_ic2 := Control.new()
+	coin_ic2.custom_minimum_size = Vector2(13, 13)
+	coin_ic2.draw.connect(func() -> void: DrawUtil.draw_coin_icon(coin_ic2, 6.5, 6.5, 5.8))
+	c_row.add_child(coin_ic2)
+
+	_brief_reward = Label.new()
+	_brief_reward.add_theme_font_size_override("font_size", 11)
+	_brief_reward.add_theme_color_override("font_color", Color("#ffe48a"))
+	c_row.add_child(_brief_reward)
+
+	_brief_play_btn = _make_cta_button("PLAY LEVEL 1", "gold", "play", 17)
+	_brief_play_btn.position = Vector2(40, float(GameData.H + GameData.TOP_BAR_H) - 68.0)
+	_brief_play_btn.size = Vector2(GameData.W - 80, 52)
+	_brief_play_btn.lip_h = 5.5
+	_brief_play_btn.pressed.connect(func() -> void: _start_campaign_level(_selected_level_id))
+	_map_overlay.add_child(_brief_play_btn)
+
+func _build_armory_overlay() -> void:
+	_armory_overlay = ArmoryView.new()
+	_armory_overlay.campaign_data = campaign
+	_armory_overlay.back_pressed.connect(func() -> void:
+		_refresh_campaign_ui()
+		_show_only(_return_to_from_armory)
+	)
+	_armory_overlay.crates_pressed.connect(func() -> void: _open_crates("armory", "boxes"))
+	_armory_overlay.data_changed.connect(_refresh_campaign_ui)
+	add_child(_armory_overlay)
+
+func _build_crate_overlay() -> void:
+	_crate_overlay = CrateView.new()
+	_crate_overlay.campaign_data = campaign
+	_crate_overlay.back_pressed.connect(func() -> void:
+		_refresh_campaign_ui()
+		_show_only(_return_to_from_crates)
+	)
+	_crate_overlay.data_changed.connect(_refresh_campaign_ui)
+	add_child(_crate_overlay)
+
+func _open_crates(return_to: String, tab: String = "boxes") -> void:
+	_return_to_from_crates = return_to
+	_crate_overlay.open_to_tab(tab)
+	_show_only("crates")
+
+func _render_armory() -> void:
+	if _armory_overlay != null:
+		_armory_overlay.refresh()
+
+func _open_campaign_map() -> void:
+	_selected_level_id = mini(_selected_level_id, campaign.unlocked_level)
+	_campaign_map.set_hero_instant(_selected_level_id)
+	_refresh_campaign_ui()
+	_select_level(_selected_level_id)
+	_show_only("map")
+	call_deferred("_scroll_map_to_level", _selected_level_id, true)
+
+func _scroll_map_to_level(level_id: int, instant: bool = false) -> void:
+	if _map_scroll == null or _campaign_map == null:
+		return
+	var usable_center: float = (_map_scroll.size.y - 92.0) * 0.5 + 16.0
+	var max_s: float = maxf(0.0, _campaign_map.custom_minimum_size.y - _map_scroll.size.y)
+	var target_y: float = clampf(_campaign_map.get_node_y(level_id) - usable_center, 0.0, max_s)
+	if instant:
+		_map_scroll_target = -1.0
+		_map_scroll_f = target_y
+		_map_scroll.scroll_vertical = int(round(target_y))
+		_campaign_map.scroll_offset_y = target_y
+	else:
+		_map_scroll_f = float(_map_scroll.scroll_vertical)
+		_map_scroll_target = target_y
+
+func _open_armory(return_to: String) -> void:
+	_return_to_from_armory = return_to
+	_render_armory()
+	_show_only("armory")
+
+func _select_level(level_id: int) -> void:
+	_selected_level_id = clampi(level_id, 1, campaign.unlocked_level)
+	var def: Dictionary = campaign.get_level_def(_selected_level_id)
+	_brief_title.text = "LV %d • %s" % [_selected_level_id, str(def["name"]).to_upper()]
+	var reward_txt: String = "+%d" % int(def["coins"])
+	var rc: String = str(def.get("reward_crate", ""))
+	if rc == "legendary":
+		reward_txt += " • +LEG BOX"
+	elif rc == "epic":
+		reward_txt += " • +EPIC BOX"
+	var gk: String = str(def.get("gift_animal", ""))
+	if not gk.is_empty():
+		reward_txt += " • +%s" % GameData.ANIMALS[gk]["name"]
+	_brief_reward.text = reward_txt
+	_brief_play_btn.set_label("PLAY LEVEL %d" % _selected_level_id)
+	_scroll_map_to_level(_selected_level_id, false)
+
+func _refresh_campaign_ui() -> void:
+	if _menu_overlay != null:
+		_menu_overlay.refresh()
+	if _armory_overlay != null:
+		_armory_overlay.refresh()
+	if _crate_overlay != null:
+		_crate_overlay.refresh()
+	if _map_coins_lbl != null:
+		_map_coins_lbl.text = str(campaign.coins)
+	if _map_stars_lbl != null:
+		_map_stars_lbl.text = "%d/%d" % [campaign.total_stars(), CampaignData.MAX_STARS]
+	if _map_armory_btn != null:
+		var affordable: bool = campaign.can_afford_any()
+		if affordable:
+			_map_armory_btn.set_style("gold", "shield")
+			_map_armory_btn.set_label("ARMOR+")
+		else:
+			_map_armory_btn.set_style("blue", "shield")
+			_map_armory_btn.set_label("ARMOR")
+	if _map_crates_btn != null:
+		var cc: int = campaign.total_crates()
+		if cc > 0:
+			_map_crates_btn.set_style("gold", "star")
+			_map_crates_btn.set_label("BOX %d" % cc)
+		else:
+			_map_crates_btn.set_style("glass", "star")
+			_map_crates_btn.set_label("BOX")
+	if _campaign_map != null:
+		_campaign_map.queue_redraw()
+
+func _start_campaign_level(level_id: int) -> void:
+	var def: Dictionary = campaign.get_level_def(level_id)
+	battlefield.start_game(false, def)
+	_show_only("none")
+
+func _on_end_primary() -> void:
+	if _end_is_campaign:
+		if _end_won and _end_level_id < CampaignData.MAX_LEVEL:
+			_start_campaign_level(_end_level_id + 1)
+		else:
+			_start_campaign_level(_end_level_id)
+	else:
+		_start_game(battlefield.two_player)
 
 func _make_cell(txt: String, col: Color, font_size: int) -> Label:
 	var l := Label.new()
@@ -455,7 +582,8 @@ func _build_guide_overlay() -> void:
 
 	var tab_names: Array[String] = ["Animals", "Situations", "Evo & Mut"]
 	for i in tab_names.size():
-		var tb := _make_pill_button(tab_names[i])
+		var tb := _make_pill_button(tab_names[i], "glass", "", 11)
+		tb.custom_minimum_size = Vector2(0, 32)
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx: int = i
 		tb.pressed.connect(func() -> void: _set_guide_tab(idx))
@@ -495,9 +623,9 @@ func _build_guide_overlay() -> void:
 	vbox.add_child(sc_evo)
 	_tab_lists.append(sc_evo)
 
-	var btn_resume := _make_cta_button("Resume", "primary")
+	var btn_resume := _make_cta_button("Resume", "gold", "play", 14)
 	btn_resume.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	btn_resume.custom_minimum_size = Vector2(180, 38)
+	btn_resume.custom_minimum_size = Vector2(186, 40)
 	btn_resume.pressed.connect(func() -> void: _toggle_guide(false))
 	vbox.add_child(btn_resume)
 
@@ -706,25 +834,7 @@ func _make_chip(txt: String, kind: String) -> PanelContainer:
 func _set_guide_tab(idx: int) -> void:
 	for i in _tab_buttons.size():
 		var active: bool = (i == idx)
-		var tb: Button = _tab_buttons[i]
-		if active:
-			var sb_a := DrawUtil.make_stylebox(Color(1.0, 0.773, 0.192, 0.24), Color("#ffc531"), 8, 1, 8, 5)
-			tb.add_theme_stylebox_override("normal", sb_a)
-			tb.add_theme_stylebox_override("hover", sb_a)
-			tb.add_theme_stylebox_override("pressed", sb_a)
-			tb.add_theme_stylebox_override("focus", sb_a)
-			tb.add_theme_color_override("font_color", Color("#ffe885"))
-			tb.add_theme_color_override("font_hover_color", Color("#fff2b2"))
-			tb.add_theme_color_override("font_pressed_color", Color("#ffe885"))
-		else:
-			var sb_i := DrawUtil.make_stylebox(Color(0, 0, 0, 0.3), Color(1, 1, 1, 0.14), 8, 1, 8, 5)
-			tb.add_theme_stylebox_override("normal", sb_i)
-			tb.add_theme_stylebox_override("hover", DrawUtil.make_stylebox(Color(1, 1, 1, 0.10), Color(1, 1, 1, 0.26), 8, 1, 8, 5))
-			tb.add_theme_stylebox_override("pressed", sb_i)
-			tb.add_theme_stylebox_override("focus", sb_i)
-			tb.add_theme_color_override("font_color", Color("#b8d6c2"))
-			tb.add_theme_color_override("font_hover_color", Color.WHITE)
-			tb.add_theme_color_override("font_pressed_color", Color("#b8d6c2"))
+		_tab_buttons[i].set_style("gold" if active else "glass")
 	for i in _tab_lists.size():
 		_tab_lists[i].visible = (i == idx)
 	if idx == 2:
@@ -732,26 +842,38 @@ func _set_guide_tab(idx: int) -> void:
 
 func _show_only(which: String) -> void:
 	_menu_overlay.visible = (which == "menu")
+	_map_overlay.visible = (which == "map")
+	_armory_overlay.visible = (which == "armory")
+	if _crate_overlay != null:
+		_crate_overlay.visible = (which == "crates")
 	_end_overlay.visible = (which == "end")
 	_guide_overlay.visible = (which == "guide")
+	if _top_bar != null:
+		var show_bar: bool = (which == "none") or (which == "guide" and battlefield.playing)
+		_top_bar.visible = show_bar
+	if _clock_panel != null:
+		_clock_panel.visible = battlefield.playing
 
 func _start_game(is_duo: bool) -> void:
-	_show_only("none")
 	battlefield.start_game(is_duo)
+	_show_only("none")
 
 func _on_toggle_mute() -> void:
 	Sfx.unlock()
 	Sfx.muted = not Sfx.muted
 	_btn_mute.set_kind("mute" if Sfx.muted else "sound")
+	if _menu_overlay != null:
+		_menu_overlay.set_muted(Sfx.muted)
 
 func _toggle_guide(show: bool) -> void:
 	battlefield.set_paused(show)
 	if show:
+		_return_to_from_guide = "none" if battlefield.playing else ("end" if _end_overlay.visible else "menu")
 		_render_discovery_log()
 		_show_only("guide")
 	else:
 		if not battlefield.playing and not _end_overlay.visible:
-			_show_only("menu")
+			_show_only(_return_to_from_guide if _return_to_from_guide != "none" else "menu")
 		elif _end_overlay.visible:
 			_show_only("end")
 		else:
@@ -762,6 +884,7 @@ func _on_toggle_guide() -> void:
 
 func _on_go_home() -> void:
 	battlefield.stop_to_menu()
+	_refresh_campaign_ui()
 	_show_only("menu")
 
 func _on_clock_updated(match_time: float, is_stampede: bool) -> void:
@@ -773,24 +896,65 @@ func _on_clock_updated(match_time: float, is_stampede: bool) -> void:
 	_clock_icon.queue_redraw()
 
 func _on_match_ended(dead_side: int, is_two_player: bool, match_stats: Dictionary) -> void:
-	if is_two_player:
-		_end_title.text = "BLUE WINS!" if dead_side == 1 else "RED WINS!"
-		_end_msg.text = "Blue ruled the grassland!" if dead_side == 1 else "Red conquered the valley!"
-		_st_head0.text = "BLUE"
-		_st_head1.text = "RED"
+	_end_is_campaign = not battlefield.active_level.is_empty()
+	_end_won = (dead_side == 1)
+	if is_two_player or _end_won:
+		Sfx.win()
 	else:
-		_end_title.text = "VICTORY!" if dead_side == 1 else "DEFEAT"
-		_end_msg.text = "Your evolved pack conquered the wild!" if dead_side == 1 else "The computer broke through. Try again!"
-		_st_head0.text = "YOU"
-		_st_head1.text = "CPU"
+		Sfx.lose()
 
-	for key in ["kos", "eats", "evos", "muts"]:
-		var pair: Array = _stat_labels[key]
-		(pair[0] as Label).text = str(match_stats[key][0])
-		(pair[1] as Label).text = str(match_stats[key][1])
-	var mom_pair: Array = _stat_labels["peak_mom"]
-	(mom_pair[0] as Label).text = "%d/5" % int(match_stats["peak_mom"][0])
-	(mom_pair[1] as Label).text = "%d/5" % int(match_stats["peak_mom"][1])
+	var cfg: Dictionary = {
+		"is_campaign": _end_is_campaign,
+		"won": _end_won,
+		"two_player": is_two_player,
+		"stats": match_stats,
+		"champion_k": "lion",
+		"champion_side": 0 if dead_side == 1 else 1,
+		"champion_tier": 0,
+	}
+
+	if _end_is_campaign:
+		_end_level_id = int(battlefield.active_level["id"])
+		var hp_left: int = int(battlefield.players[0]["hp"])
+		var res: Dictionary = campaign.record_level_result(_end_level_id, _end_won, hp_left)
+		var r_parts: Array[String] = ["+%d Coins" % int(res["coins"])]
+		if not str(res.get("crate", "")).is_empty():
+			r_parts.append("+" + str(res["crate"]))
+		if int(res["unlocked"]) > 0:
+			r_parts.append("Lv %d!" % int(res["unlocked"]))
+		if not str(res["gift"]).is_empty():
+			r_parts.append(str(res["gift"]))
+		var has_next: bool = (_end_won and _end_level_id < CampaignData.MAX_LEVEL)
+		cfg["title"] = ("LEVEL %d CLEAR!" % _end_level_id) if _end_won else ("LEVEL %d FAILED" % _end_level_id)
+		cfg["subtitle"] = ("Victory with %d HP remaining!" % hp_left) if _end_won else "Upgrade Armor in the Armory and try again!"
+		cfg["stars"] = int(res["stars"])
+		cfg["reward"] = " • ".join(r_parts)
+		cfg["head0"] = "YOU"
+		cfg["head1"] = "CPU"
+		cfg["primary_label"] = ("NEXT LEVEL (%d)" % (_end_level_id + 1)) if has_next else "RETRY LEVEL"
+		cfg["primary_style"] = "gold"
+		cfg["primary_icon"] = "next" if has_next else "retry"
+		cfg["champion_k"] = "lion" if _end_won else "rhino"
+		cfg["champion_tier"] = campaign.get_tier("lion") if _end_won else int(battlefield.active_level["enemy_tier"])
+		_refresh_campaign_ui()
+	else:
+		cfg["primary_label"] = "REMATCH"
+		cfg["primary_style"] = "gold"
+		cfg["primary_icon"] = "retry"
+		if is_two_player:
+			cfg["title"] = "BLUE WINS!" if dead_side == 1 else "RED WINS!"
+			cfg["subtitle"] = "Blue ruled the grassland!" if dead_side == 1 else "Red conquered the valley!"
+			cfg["head0"] = "BLUE"
+			cfg["head1"] = "RED"
+			cfg["champion_k"] = "lion" if dead_side == 1 else "tiger"
+		else:
+			cfg["title"] = "VICTORY!" if dead_side == 1 else "DEFEAT"
+			cfg["subtitle"] = "Your evolved pack conquered the wild!" if dead_side == 1 else "The computer broke through. Try again!"
+			cfg["head0"] = "YOU"
+			cfg["head1"] = "CPU"
+			cfg["champion_k"] = "lion" if dead_side == 1 else "rhino"
+
+	_end_overlay.configure(cfg)
 	_show_only("end")
 
 func _input(event: InputEvent) -> void:
