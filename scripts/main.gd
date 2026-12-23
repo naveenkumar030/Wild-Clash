@@ -529,15 +529,21 @@ func _open_armory(return_to: String) -> void:
 func _select_level(level_id: int) -> void:
 	_selected_level_id = clampi(level_id, 1, campaign.unlocked_level)
 	var def: Dictionary = campaign.get_level_def(_selected_level_id)
+	var is_first_clear: bool = (campaign.get_stars(_selected_level_id) == 0)
 	_brief_title.text = "LV %d • %s" % [_selected_level_id, str(def["name"]).to_upper()]
-	var reward_txt: String = "+%d" % int(def["coins"])
+	var coin_reward: int = int(def["coins"]) if is_first_clear else int(round(float(def["coins"]) * 0.35))
+	var reward_txt: String = "+%d" % coin_reward
 	var rc: String = str(def.get("reward_crate", ""))
-	if rc == "legendary":
-		reward_txt += " • +LEG BOX"
-	elif rc == "epic":
-		reward_txt += " • +EPIC BOX"
+	if is_first_clear:
+		if rc == "legendary":
+			reward_txt += " • +3 LEG BOX" if _selected_level_id == 100 else " • +LEG BOX"
+		elif rc == "epic":
+			reward_txt += " • +EPIC BOX"
+	elif bool(def.get("is_boss", false)):
+		reward_txt += " • +NORMAL BOX"
 	var gk: String = str(def.get("gift_animal", ""))
-	if not gk.is_empty():
+	var gt: int = int(def.get("gift_tier", 0))
+	if not gk.is_empty() and gt > campaign.get_tier(gk):
 		reward_txt += " • +%s" % GameData.ANIMALS[gk]["name"]
 	_brief_reward.text = reward_txt
 	_brief_play_btn.set_label("PLAY LEVEL %d" % _selected_level_id)
