@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BRMapDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/br_map_def.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+id = "snow"
+display_name = "Frostpeak Mountains"
+subtitle = "Alpine pines, slippery ice lakes & blizzards."
+world_size = 4000.0
+ocean_color = Color(0.118, 0.216, 0.314, 1)
+base_ground_color = Color(0.835, 0.898, 0.941, 1)
+alt_ground_color = Color(0.765, 0.847, 0.906, 1)
+border_color = Color(0.569, 0.914, 1, 1)
+liquid_kind = "water"
+liquid_bank_color = Color(0.659, 0.776, 0.859, 1)
+liquid_color = Color(0.255, 0.620, 0.820, 1)
+liquid_inner_color = Color(0.569, 0.855, 0.961, 1)
+patch_kind = "ice"
+patch_color = Color(0.553, 0.835, 0.969, 0.78)
+bush_outer_color = Color(0.541, 0.690, 0.765, 1)
+bush_inner_color = Color(0.741, 0.859, 0.914, 1)
+tree_style = "pine"
+tree_color = Color(0.137, 0.337, 0.314, 1)
+tree_highlight_color = Color(0.855, 0.941, 0.980, 1)
+rock_color = Color(0.420, 0.490, 0.549, 1)
+rock_highlight_color = Color(0.745, 0.820, 0.878, 1)
+hidden_roof_color = Color(0.325, 0.494, 0.620, 0.94)
+hidden_floor_color = Color(0.220, 0.298, 0.369, 1)
+storm_color = Color(0.141, 0.376, 0.722, 0.35)
+storm_edge_color = Color(0.569, 0.922, 1, 1)
+lake_count = 4
+river_count = 1
+patch_count = 20
+bush_count = 64
+obstacle_count = 110
+poi_count = 6
+hidden_count = 4
+loot_count = 180
+crate_count = 24
+geyser_count = 10
+campfire_count = 14
+barrel_count = 14
+berry_count = 14
+poi_names = PackedStringArray("Glacier Camp", "Frost Lodge", "Ice Summit", "Pine Ridge", "Crystal Basin", "North Watch")
+hidden_names = PackedStringArray("Ice Cave", "Yeti Hollow", "Frost Vault", "Glacial Den")
+weather_pool = PackedStringArray("clear", "blizzard", "fog")
+use_grass_texture = false
+initial_zone_padding = 120.0

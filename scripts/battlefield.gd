@@ -67,6 +67,14 @@ var _sun_tex: GradientTexture2D = null
 var _vignette_tex: GradientTexture2D = null
 var _flash_tex: GradientTexture2D = null
 var _arena_tex: Texture2D = null
+var _arena_load_tried: bool = false
+
+func _ensure_arena_tex() -> void:
+	if _arena_load_tried:
+		return
+	_arena_load_tried = true
+	if ResourceLoader.exists("res://arena_bg.png"):
+		_arena_tex = load("res://arena_bg.png")
 
 func _ready() -> void:
 	_rng.randomize()
@@ -75,8 +83,6 @@ func _ready() -> void:
 	_sun_tex = DrawUtil.make_radial_tex(Color(1.0, 0.957, 0.706, 0.16), Color(1.0, 0.957, 0.706, 0.0), 128)
 	_vignette_tex = DrawUtil.make_radial_tex(Color(0.078, 0.216, 0.098, 0.0), Color(0.078, 0.216, 0.098, 0.22), 128)
 	_flash_tex = DrawUtil.make_radial_tex(Color(1.0, 1.0, 1.0, 0.0), Color(1.0, 1.0, 1.0, 1.0), 128)
-	if ResourceLoader.exists("res://arena_bg.png"):
-		_arena_tex = load("res://arena_bg.png")
 	reset_match()
 
 func _build_pollen() -> void:
@@ -118,6 +124,7 @@ func _process(delta: float) -> void:
 # =========================================================================
 func start_game(is_duo: bool, level_def: Dictionary = {}) -> void:
 	Sfx.unlock()
+	_ensure_arena_tex()
 	active_level = level_def.duplicate(true)
 	if not active_level.is_empty():
 		mode_key = str(active_level["mode"])
@@ -394,10 +401,13 @@ func _grant_evo_xp(u: Dictionary, amount: float) -> void:
 		u["hp"] = minf(float(u["max_hp"]), float(u["hp"]) + round(float(u["max_hp"]) * 0.38))
 		if k == "sheep" or k == "deer":
 			u["power"] = maxf(3.0 if evo_stage == 1 else 4.5, float(u["power"]))
-			u["speed"] = 62.0 if k == "sheep" else 92.0
+			var evo_base_spd: float = (62.0 if evo_stage == 1 else 68.0) if k == "sheep" else (104.0 if evo_stage == 1 else 112.0)
+			u["speed"] = round(evo_base_spd * float(u.get("spd_mult", 1.0)))
 		if k == "tiger" and evo_stage >= 2:
 			u["ambush_ready"] = true
-		u["mass"] = float(GameData.ANIMALS[k]["mass"]) * (1.35 if bool(u["gold"]) else 1.0) * (1.45 if evo_stage == 2 else 1.2)
+		var arm_t: int = int(u.get("armor_tier", 0))
+		var arm_mass_m: float = 1.0 + float(arm_t) * 0.08 if arm_t > 0 else 1.0
+		u["mass"] = float(GameData.ANIMALS[k]["mass"]) * (1.35 if bool(u["gold"]) else 1.0) * (1.45 if evo_stage == 2 else 1.2) * arm_mass_m * float(u.get("mass_mult", 1.0))
 		_apply_impulse(u, 0.0, 0.0, 140.0, 0.0, 1.4)
 		var lx: float = float(u["lane"]) * GameData.LW + GameData.LW * 0.5
 		_spawn_ring(lx, float(u["y"]), Color("#ffe25a") if evo_stage == 2 else Color("#ffcf48"), 54.0)
@@ -616,6 +626,7 @@ func _handle_send(side: int, lane: int) -> bool:
 		"id": unit_seq, "side": side, "lane": lane, "y": spawn_y, "k": k, "gold": is_gold,
 		"evo_stage": 0, "evo_xp": 0.0, "midline_awarded": false, "tank_dmg_acc": 0.0,
 		"armor": armor_val, "armor_tier": armor_tier,
+		"spd_mult": stat_spd_mult, "mass_mult": stat_mass_mult,
 		"mutation": mut_id, "hazard_exposure": 0.0, "mutating": null,
 		"absorbed": null, "camo_ambush_ready": false,
 		"power": final_pwr, "hp": final_max_hp, "max_hp": final_max_hp, "speed": final_spd,
@@ -1460,6 +1471,7 @@ func step(dt: float) -> void:
 									_spawn_particles(lx, float(att["y"]), Color("#c45cff"), 3, 40.0)
 									if float(att["hp"]) <= 0.0:
 										stats["kos"][def_s] = int(stats["kos"][def_s]) + 1
+										_grant_evo_xp(def, 1.0)
 								if def["k"] == "elephant":
 									def["tank_dmg_acc"] = float(def["tank_dmg_acc"]) + final_dmg
 									if float(def["tank_dmg_acc"]) >= 18.0:

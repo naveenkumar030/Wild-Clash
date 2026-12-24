@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BRMapDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/br_map_def.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+id = "jungle"
+display_name = "Tropical Jungle"
+subtitle = "Dense palms, river deltas, temples & monsoons."
+world_size = 4000.0
+ocean_color = Color(0.055, 0.255, 0.251, 1)
+base_ground_color = Color(0.133, 0.388, 0.192, 1)
+alt_ground_color = Color(0.165, 0.451, 0.216, 1)
+border_color = Color(0.427, 0.961, 0.686, 1)
+liquid_kind = "water"
+liquid_bank_color = Color(0.569, 0.514, 0.306, 1)
+liquid_color = Color(0.098, 0.569, 0.541, 1)
+liquid_inner_color = Color(0.243, 0.788, 0.718, 1)
+patch_kind = "mud"
+patch_color = Color(0.329, 0.227, 0.125, 0.80)
+bush_outer_color = Color(0.075, 0.286, 0.129, 1)
+bush_inner_color = Color(0.180, 0.553, 0.224, 1)
+tree_style = "palm"
+tree_color = Color(0.145, 0.502, 0.220, 1)
+tree_highlight_color = Color(0.396, 0.788, 0.314, 1)
+rock_color = Color(0.353, 0.408, 0.365, 1)
+rock_highlight_color = Color(0.541, 0.620, 0.541, 1)
+hidden_roof_color = Color(0.118, 0.310, 0.157, 0.95)
+hidden_floor_color = Color(0.298, 0.267, 0.180, 1)
+storm_color = Color(0.075, 0.416, 0.384, 0.35)
+storm_edge_color = Color(0.369, 0.980, 0.800, 1)
+lake_count = 6
+river_count = 2
+patch_count = 16
+bush_count = 104
+obstacle_count = 122
+poi_count = 6
+hidden_count = 4
+loot_count = 195
+crate_count = 26
+geyser_count = 12
+campfire_count = 9
+barrel_count = 18
+berry_count = 28
+poi_names = PackedStringArray("Jade Temple", "Lagoon Dock", "Vine Altar", "Delta Camp", "Totem Plaza", "Canopy Nest")
+hidden_names = PackedStringArray("Secret Shrine", "Jungle Crypt", "Overgrown Vault", "Serpent Cave")
+weather_pool = PackedStringArray("clear", "monsoon", "fog")
+use_grass_texture = true
+initial_zone_padding = 120.0

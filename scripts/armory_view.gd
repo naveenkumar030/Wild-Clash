@@ -314,7 +314,7 @@ func _draw() -> void:
 		"blink": _blink_dur > 0.0,
 		"rot": sin(_t * 1.9) * 0.03,
 	}
-	AnimalRenderer.draw_animal(self, selected_k, stage_c.x, stage_c.y - _hero_z, 46.0, 0, tier >= 4, 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, hero_anim, tier)
+	AnimalRenderer.draw_animal(self, selected_k, stage_c.x, stage_c.y - _hero_z, 46.0, 0, false, 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, hero_anim, tier)
 
 	# Click/Upgrade burst FX
 	for fx in _fx:
@@ -332,27 +332,34 @@ func _draw() -> void:
 	DrawUtil.text_mid(self, "%s  •  LV %d" % [str(base["name"]).to_upper(), tier + 1], W * 0.5 - 6.0, 251.0, 13, Color("#fffdf5"))
 	DrawUtil.text_mid(self, str(info["name"]).to_upper(), W * 0.5 - 6.0, 265.0, 9, accent)
 
-	# 4. Crisp Visual Stat Bars (with golden upgrade preview segments!)
+	# 4. Crisp Visual Stat Bars (including equipped Gear bonuses + golden next-tier preview!)
 	var max_t: int = CampaignData.ARMOR_TIERS.size() - 1
-	var cur_hp: float = float(base["hp"]) * float(info["hp_mult"])
-	var cur_pwr: float = float(base["p"]) * float(info["pwr_mult"])
-	var cur_arm: float = float(info["armor"])
-	var cur_spd: float = float(base["s"])
+	var eq: Dictionary = campaign_data.get_equipped_bonuses()
+	var a_stats: Dictionary = campaign_data.get_animal_stats(selected_k)
+	var cur_hp: float = float(a_stats["max_hp"])
+	var cur_pwr: float = float(a_stats["power"])
+	var cur_arm: float = float(a_stats["armor"])
+	var cur_spd: float = round(float(base["s"]) * (1.0 + float(eq["spd_pct"])))
 
 	var nx_info: Dictionary = campaign_data.get_tier_info(mini(tier + 1, max_t))
 	var has_next: bool = tier < max_t
-	var nx_hp: float = float(base["hp"]) * float(nx_info["hp_mult"]) if has_next else cur_hp
-	var nx_pwr: float = float(base["p"]) * float(nx_info["pwr_mult"]) if has_next else cur_pwr
-	var nx_arm: float = float(nx_info["armor"]) if has_next else cur_arm
+	var nx_hp: float = round(float(base["hp"]) * float(nx_info["hp_mult"]) * (1.0 + float(eq["hp_pct"]))) if has_next else cur_hp
+	var nx_pwr: float = round(float(base["p"]) * float(nx_info["pwr_mult"]) * (1.0 + float(eq["pwr_pct"])) * 10.0) / 10.0 if has_next else cur_pwr
+	var nx_arm: float = float(int(nx_info["armor"]) + int(eq["armor"])) if has_next else cur_arm
+
+	var hp_cap: float = maxf(60.0, nx_hp * 1.05)
+	var pwr_cap: float = maxf(20.0, nx_pwr * 1.05)
+	var arm_cap: float = maxf(10.0, nx_arm + 1.0)
+	var spd_cap: float = maxf(140.0, cur_spd * 1.05)
 
 	var panel_r := Rect2(22.0, 286.0, W - 44.0, 114.0)
 	DrawUtil.round_rect(self, panel_r, 14.0, Color(0.04, 0.11, 0.08, 0.88), Color(1, 1, 1, 0.14), 1.5)
 
 	var bars: Array[Array] = [
-		["HP",    cur_hp,  nx_hp,  48.0, Color("#49e368"), "%d" % int(round(cur_hp)), ("-> %d" % int(round(nx_hp))) if has_next else "MAX"],
-		["PWR",   cur_pwr, nx_pwr, 16.0, Color("#ff8f38"), "%.1f" % cur_pwr, ("-> %.1f" % nx_pwr) if has_next else "MAX"],
-		["ARMOR", cur_arm, nx_arm, 6.0,  Color("#4ad8ff"), "%d" % int(cur_arm), ("-> %d" % int(nx_arm)) if has_next else "MAX"],
-		["SPEED", cur_spd, cur_spd, 120.0, Color("#c89bff"), "%d" % int(cur_spd), ""],
+		["HP",    cur_hp,  nx_hp,  hp_cap,  Color("#49e368"), "%d" % int(round(cur_hp)), ("-> %d" % int(round(nx_hp))) if has_next else "MAX"],
+		["PWR",   cur_pwr, nx_pwr, pwr_cap, Color("#ff8f38"), "%.1f" % cur_pwr, ("-> %.1f" % nx_pwr) if has_next else "MAX"],
+		["ARMOR", cur_arm, nx_arm, arm_cap, Color("#4ad8ff"), "%d" % int(cur_arm), ("-> %d" % int(nx_arm)) if has_next else "MAX"],
+		["SPEED", cur_spd, cur_spd, spd_cap, Color("#c89bff"), "%d" % int(cur_spd), ""],
 	]
 	for bi in bars.size():
 		var b: Array = bars[bi]
@@ -397,7 +404,7 @@ func _draw() -> void:
 
 		# Live mini armored animal
 		var mini_anim: Dictionary = {"breath": sin(_t * 3.0 + float(i) * 0.9) * 0.03}
-		AnimalRenderer.draw_animal(self, k, cr.position.x + cr.size.x * 0.5, cr.position.y + 42.0, 23.0, 0, ct >= 4, 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, mini_anim, ct)
+		AnimalRenderer.draw_animal(self, k, cr.position.x + cr.size.x * 0.5, cr.position.y + 42.0, 23.0, 0, false, 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, mini_anim, ct)
 
 		# Level badge top-left
 		DrawUtil.round_rect(self, Rect2(cr.position.x + 6.0, cr.position.y + 6.0, 32.0, 16.0), 6.0, Color(0.03, 0.08, 0.06, 0.85), cc, 1.0)

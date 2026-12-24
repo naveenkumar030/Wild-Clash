@@ -1,6 +1,7 @@
 class_name MenuView
 extends Control
 
+signal battle_royale_pressed
 signal levels_pressed
 signal quick_match_pressed
 signal duo_pressed
@@ -10,6 +11,7 @@ signal guide_pressed
 signal mode_cycled
 signal diff_cycled
 signal mute_toggled
+signal settings_pressed
 
 const W: float = 440.0
 const H: float = 736.0
@@ -39,8 +41,10 @@ var _blink_dur: float = 0.0
 
 # Floating UI elements
 var _btn_mute: IconButton = null
+var _btn_settings: IconButton = null
 var _btn_mode: GlossyButton = null
 var _btn_diff: GlossyButton = null
+var _btn_br: GlossyButton = null
 var _btn_levels: GlossyButton = null
 var _btn_quick: GlossyButton = null
 var _btn_duo: GlossyButton = null
@@ -126,6 +130,16 @@ func _ready() -> void:
 	stars_p.add_child(sr)
 	add_child(stars_p)
 
+	_btn_settings = IconButton.new()
+	_btn_settings.setup("gear", "Settings & Graphics")
+	_btn_settings.position = Vector2(W - 80, 12)
+	_btn_settings.size = Vector2(32, 32)
+	_btn_settings.pressed.connect(func() -> void:
+		Sfx.ui_click()
+		settings_pressed.emit()
+	)
+	add_child(_btn_settings)
+
 	_btn_mute = IconButton.new()
 	_btn_mute.setup("sound", "Toggle Sound (M)")
 	_btn_mute.position = Vector2(W - 44, 12)
@@ -135,36 +149,45 @@ func _ready() -> void:
 
 	# Compact 1-tap Mode & CPU cycle chips sitting cleanly above CTAs
 	_btn_mode = GlossyButton.new()
-	_btn_mode.setup("MODE: STANDARD", "glass", "star", 11, 11.0, 3.0)
-	_btn_mode.icon_size = 6.0
-	_btn_mode.position = Vector2(24, 480)
-	_btn_mode.size = Vector2(214, 34)
+	_btn_mode.setup("MODE: STANDARD", "glass", "star", 10, 10.0, 3.0)
+	_btn_mode.icon_size = 5.5
+	_btn_mode.position = Vector2(24, 468)
+	_btn_mode.size = Vector2(214, 30)
 	_btn_mode.pressed.connect(func() -> void: mode_cycled.emit())
 	add_child(_btn_mode)
 
 	_btn_diff = GlossyButton.new()
-	_btn_diff.setup("CPU: SMART", "glass", "cpu", 11, 11.0, 3.0)
-	_btn_diff.icon_size = 6.0
-	_btn_diff.position = Vector2(246, 480)
-	_btn_diff.size = Vector2(170, 34)
+	_btn_diff.setup("CPU: SMART", "glass", "cpu", 10, 10.0, 3.0)
+	_btn_diff.icon_size = 5.5
+	_btn_diff.position = Vector2(246, 468)
+	_btn_diff.size = Vector2(170, 30)
 	_btn_diff.pressed.connect(func() -> void: diff_cycled.emit())
 	add_child(_btn_diff)
 
-	# Hero Primary CTA: LEVELS
+	# Flagship CTA: 50-PLAYER BATTLE ROYALE (Online + Bots)
+	_btn_br = GlossyButton.new()
+	_btn_br.setup("BATTLE ROYALE • 50P", "red", "star", 16, 14.0, 5.5)
+	_btn_br.icon_size = 8.5
+	_btn_br.position = Vector2(24, 506)
+	_btn_br.size = Vector2(W - 48, 50)
+	_btn_br.pressed.connect(func() -> void: battle_royale_pressed.emit())
+	add_child(_btn_br)
+
+	# Campaign CTA: 100-Level Saga Map
 	_btn_levels = GlossyButton.new()
-	_btn_levels.setup("PLAY LEVELS", "gold", "levels", 19, 15.0, 6.0)
-	_btn_levels.icon_size = 10.0
-	_btn_levels.position = Vector2(24, 524)
-	_btn_levels.size = Vector2(W - 48, 58)
+	_btn_levels.setup("PLAY LEVELS", "gold", "levels", 16, 14.0, 5.0)
+	_btn_levels.icon_size = 8.5
+	_btn_levels.position = Vector2(24, 562)
+	_btn_levels.size = Vector2(W - 48, 46)
 	_btn_levels.pressed.connect(func() -> void: levels_pressed.emit())
 	add_child(_btn_levels)
 
-	# Secondary Hero CTA: QUICK MATCH vs CPU
+	# Secondary CTA: QUICK MATCH vs CPU (5-Lane)
 	_btn_quick = GlossyButton.new()
-	_btn_quick.setup("QUICK MATCH", "emerald", "cpu", 16, 14.0, 5.0)
-	_btn_quick.icon_size = 8.5
-	_btn_quick.position = Vector2(24, 591)
-	_btn_quick.size = Vector2(W - 48, 50)
+	_btn_quick.setup("QUICK MATCH", "emerald", "cpu", 14, 13.0, 4.5)
+	_btn_quick.icon_size = 7.5
+	_btn_quick.position = Vector2(24, 614)
+	_btn_quick.size = Vector2(W - 48, 40)
 	_btn_quick.pressed.connect(func() -> void: quick_match_pressed.emit())
 	add_child(_btn_quick)
 
@@ -173,32 +196,32 @@ func _ready() -> void:
 	_btn_duo = GlossyButton.new()
 	_btn_duo.setup("2P", "blue", "duo", 11, 12.0, 4.5)
 	_btn_duo.icon_size = 6.8
-	_btn_duo.position = Vector2(24, 652)
-	_btn_duo.size = Vector2(dock_w, 50)
+	_btn_duo.position = Vector2(24, 662)
+	_btn_duo.size = Vector2(dock_w, 46)
 	_btn_duo.pressed.connect(func() -> void: duo_pressed.emit())
 	add_child(_btn_duo)
 
 	_btn_armory = GlossyButton.new()
 	_btn_armory.setup("ARMOR", "red", "shield", 11, 12.0, 4.5)
 	_btn_armory.icon_size = 6.8
-	_btn_armory.position = Vector2(24 + dock_w + 7.0, 652)
-	_btn_armory.size = Vector2(dock_w, 50)
+	_btn_armory.position = Vector2(24 + dock_w + 7.0, 662)
+	_btn_armory.size = Vector2(dock_w, 46)
 	_btn_armory.pressed.connect(func() -> void: armory_pressed.emit())
 	add_child(_btn_armory)
 
 	_btn_crates = GlossyButton.new()
 	_btn_crates.setup("BOXES", "gold", "star", 11, 12.0, 4.5)
 	_btn_crates.icon_size = 6.8
-	_btn_crates.position = Vector2(24 + (dock_w + 7.0) * 2.0, 652)
-	_btn_crates.size = Vector2(dock_w, 50)
+	_btn_crates.position = Vector2(24 + (dock_w + 7.0) * 2.0, 662)
+	_btn_crates.size = Vector2(dock_w, 46)
 	_btn_crates.pressed.connect(func() -> void: crates_pressed.emit())
 	add_child(_btn_crates)
 
 	_btn_guide = GlossyButton.new()
 	_btn_guide.setup("GUIDE", "glass", "book", 11, 12.0, 4.5)
 	_btn_guide.icon_size = 6.8
-	_btn_guide.position = Vector2(24 + (dock_w + 7.0) * 3.0, 652)
-	_btn_guide.size = Vector2(dock_w, 50)
+	_btn_guide.position = Vector2(24 + (dock_w + 7.0) * 3.0, 662)
+	_btn_guide.size = Vector2(dock_w, 46)
 	_btn_guide.pressed.connect(func() -> void: guide_pressed.emit())
 	add_child(_btn_guide)
 
@@ -396,8 +419,8 @@ func _draw() -> void:
 		"walk_phase": _t * 2.5 + 1.2,
 		"blink": _blink_dur > 0.0,
 	}
-	AnimalRenderer.draw_animal(self, "lion", 156.0, clash_y - _lion_hop + bob_l, 29.0, 0, p_tier >= 4, 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, lion_anim, p_tier)
-	AnimalRenderer.draw_animal(self, "rhino", 284.0, clash_y - _rhino_hop + bob_r, 31.0, 1, e_tier >= 4, 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, rhino_anim, e_tier)
+	AnimalRenderer.draw_animal(self, "lion", 156.0, clash_y - _lion_hop + bob_l, 29.0, 0, false, 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, lion_anim, p_tier)
+	AnimalRenderer.draw_animal(self, "rhino", 284.0, clash_y - _rhino_hop + bob_r, 31.0, 1, false, 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, rhino_anim, e_tier)
 
 	# Ambient clash energy lightning bolt between the two rivals
 	var bolt_s: float = 0.85 + 0.16 * sin(_t * 5.2) + _clash_flash * 0.5
@@ -442,20 +465,31 @@ func _draw() -> void:
 
 	# Draw subtle hint text inside the meadow clearing right below the diorama (above buttons).
 	var hint_a: float = 0.65 + 0.25 * sin(_t * 2.5)
-	DrawUtil.text_mid(self, "TAP HEROES TO CLASH", W * 0.5, 460.0, 9, Color(0.0, 0.0, 0.0, hint_a * 0.85))
-	DrawUtil.text_mid(self, "TAP HEROES TO CLASH", W * 0.5, 459.0, 9, Color(1.0, 0.96, 0.80, hint_a))
+	DrawUtil.text_mid(self, "TAP HEROES TO CLASH", W * 0.5, 456.0, 9, Color(0.0, 0.0, 0.0, hint_a * 0.85))
+	DrawUtil.text_mid(self, "TAP HEROES TO CLASH", W * 0.5, 455.0, 9, Color(1.0, 0.96, 0.80, hint_a))
 
 func _add_overlay_badges() -> void:
 	# Progress badge pinned neatly on top-right corner of LEVELS button
 	var lv_badge := Control.new()
 	lv_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lv_badge.position = Vector2(W - 122.0, 514.0)
-	lv_badge.size = Vector2(96.0, 20.0)
+	lv_badge.position = Vector2(W - 122.0, 553.0)
+	lv_badge.size = Vector2(96.0, 18.0)
 	lv_badge.draw.connect(func() -> void:
-		DrawUtil.round_rect(lv_badge, Rect2(0, 0, 96, 20), 8.0, Color("#0f2e1f"), Color("#ffe066"), 1.5)
-		DrawUtil.text_mid(lv_badge, _levels_badge_txt, 48.0, 10.0, 9, Color("#ffe885"))
+		DrawUtil.round_rect(lv_badge, Rect2(0, 0, 96, 18), 8.0, Color("#0f2e1f"), Color("#ffe066"), 1.5)
+		DrawUtil.text_mid(lv_badge, _levels_badge_txt, 48.0, 9.0, 9, Color("#ffe885"))
 	)
 	add_child(lv_badge)
+
+	# ONLINE / BOTS pill badge on top-right corner of Battle Royale button
+	var br_badge := Control.new()
+	br_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	br_badge.position = Vector2(W - 114.0, 498.0)
+	br_badge.size = Vector2(88.0, 18.0)
+	br_badge.draw.connect(func() -> void:
+		DrawUtil.round_rect(br_badge, Rect2(0, 0, 88, 18), 8.0, Color("#40100c"), Color("#ffe066"), 1.5)
+		DrawUtil.text_mid(br_badge, "NEW • ONLINE", 44.0, 9.0, 8, Color("#ffe885"))
+	)
+	add_child(br_badge)
 
 	# Bouncing golden notification badge on ARMORY when an upgrade is affordable!
 	var arm_dot := Control.new()

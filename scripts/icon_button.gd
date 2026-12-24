@@ -88,3 +88,11 @@ func _draw() -> void:
 		"menu":
 			for dy in [-4.5, 0.0, 4.5]:
 				DrawUtil.round_rect(self, Rect2(c.x - 6.5, c.y + dy - 1.2, 13.0, 2.4), 1.2, fg)
+		"gear":
+			for ti in 8:
+				var a: float = float(ti) * TAU / 8.0
+				var p0 := c + Vector2(cos(a), sin(a)) * 4.5
+				var p1 := c + Vector2(cos(a), sin(a)) * 7.6
+				draw_line(p0, p1, Color("#ffe47a"), 2.4, true)
+			DrawUtil.oval(self, c.x, c.y, 5.4, 5.4, Color("#ffe47a"), 14)
+			DrawUtil.oval(self, c.x, c.y, 2.6, 2.6, bot_c, 12)

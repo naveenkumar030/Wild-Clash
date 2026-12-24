@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="AnimalAbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/animal_ability_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "rhino"
+display_name = "Rhino"
+role = "heavy"
+accent_color = Color(0.553, 0.518, 0.471, 1)
+max_hp = 158.0
+max_stamina = 100.0
+stamina_regen = 22.0
+base_speed = 166.0
+attack_damage = 22.0
+attack_range = 76.0
+attack_arc_cos = 0.30
+attack_cd = 0.54
+attack_stamina_cost = 12.0
+attack_style = "gore"
+body_radius = 24.0
+knockback_resist = 0.50
+vision_bonus = 1.0
+strong_against = PackedStringArray("lion", "sheep")
+weak_against = PackedStringArray("croc", "air")
+stage_names = PackedStringArray("Rhino", "Ironclad", "Juggernaut")
+stage_hp_mults = PackedFloat32Array(1.0, 1.22, 1.46)
+stage_dmg_mults = PackedFloat32Array(1.0, 1.18, 1.40)
+stage_spd_mults = PackedFloat32Array(1.0, 1.05, 1.10)
+stage_cd_mults = PackedFloat32Array(1.0, 0.92, 0.85)
+evo_xp_req = PackedFloat32Array(50.0, 120.0)
+ability_id = "horn_charge"
+ability_name = "Horn Stampede"
+ability_desc = "Heavy forward charge plowing & stunning foes."
+ability_cd = 7.2
+ability_stamina_cost = 28.0
+ability_duration = 0.55
+ability_range = 255.0
+ability_power = 38.0
+dash_distance = 135.0
+dash_cd = 3.4
+dash_stamina_cost = 22.0
+passive_name = "Iron Plating"
+passive_desc = "Reduces incoming collision knockback by 50%."

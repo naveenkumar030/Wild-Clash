@@ -412,7 +412,8 @@ static func draw_animal(
 	alpha: float = 1.0,
 	base_transform: Transform2D = Transform2D.IDENTITY,
 	anim_state: Dictionary = {},
-	armor_tier: int = 0
+	armor_tier: int = 0,
+	skin_id: String = "classic"
 ) -> void:
 	var evo_scale: float = 1.22 if evo_stage == 2 else (1.11 if evo_stage == 1 else 1.0)
 	var base_sc: float = (r / 26.0) * evo_scale
@@ -518,10 +519,22 @@ static func draw_animal(
 		var flap_x: float = flap_mul_x * (1.0 - chomp * 0.04)
 		var sw: float = sp_sz * flap_x
 		var sh: float = sp_sz * chomp_y
+		var skin_def: Dictionary = SkinRegistry.get_skin(skin_id) if skin_id != "classic" else {}
 		var mod_c: Color = Color(0.76, 0.90, 0.65, alpha) if mut_id == "camo" else Color(1.0, 1.0, 1.0, alpha)
+		if not skin_def.is_empty():
+			var st: Color = skin_def["tint"]
+			mod_c = Color(mod_c.r * st.r, mod_c.g * st.g, mod_c.b * st.b, mod_c.a)
+			var sa: Color = skin_def["aura"]
+			if sa.a > 0.01:
+				DrawUtil.oval(ci, 0.0, 0.0, sw * 0.43, sh * 0.40, Color(sa.r, sa.g, sa.b, sa.a * 0.42 * alpha), 18)
+				ci.draw_arc(Vector2.ZERO, sw * 0.39, 0.0, TAU, 20, Color(sa.r, sa.g, sa.b, sa.a * 0.85 * alpha), 2.0, true)
 		# Soft depth shadow tracking hop height
 		ci.draw_texture_rect(sp_tex, Rect2(-sw * 0.5 + 1.5, -sh * 0.5 + 3.0 + absf(g_y) * 0.55, sw, sh), false, Color(0.0, 0.0, 0.0, 0.22 * alpha * hop_sh))
 		ci.draw_texture_rect(sp_tex, Rect2(-sw * 0.5, -sh * 0.5 - chomp * 2.0, sw, sh), false, mod_c)
+		if not skin_def.is_empty() and str(skin_def.get("rarity", "")) == "legendary":
+			var sac: Color = skin_def["accent"]
+			DrawUtil.draw_sparkle(ci, -17.0, -14.0, 4.5, Color(sac.r, sac.g, sac.b, 0.9 * alpha))
+			DrawUtil.draw_sparkle(ci, 18.0, 12.0, 3.8, Color(sac.r, sac.g, sac.b, 0.82 * alpha))
 		# Sculpted layered battle armor plates fitted snugly to species shoulders & collar
 		if armor_tier >= 1:
 			ci.draw_set_transform_matrix(xf * Transform2D.IDENTITY.scaled_local(a_fit))

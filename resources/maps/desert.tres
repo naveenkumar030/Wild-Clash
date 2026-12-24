@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BRMapDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/br_map_def.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+id = "desert"
+display_name = "Sunscorched Desert"
+subtitle = "Golden dunes, oasis lagoons, ruins & sandstorms."
+world_size = 4000.0
+ocean_color = Color(0.286, 0.224, 0.122, 1)
+base_ground_color = Color(0.831, 0.678, 0.380, 1)
+alt_ground_color = Color(0.776, 0.616, 0.325, 1)
+border_color = Color(1, 0.725, 0.220, 1)
+liquid_kind = "water"
+liquid_bank_color = Color(0.620, 0.569, 0.369, 1)
+liquid_color = Color(0.145, 0.608, 0.678, 1)
+liquid_inner_color = Color(0.325, 0.808, 0.839, 1)
+patch_kind = "quicksand"
+patch_color = Color(0.631, 0.467, 0.220, 0.78)
+bush_outer_color = Color(0.557, 0.514, 0.224, 1)
+bush_inner_color = Color(0.690, 0.639, 0.314, 1)
+tree_style = "cactus"
+tree_color = Color(0.239, 0.525, 0.251, 1)
+tree_highlight_color = Color(0.412, 0.694, 0.349, 1)
+rock_color = Color(0.678, 0.486, 0.302, 1)
+rock_highlight_color = Color(0.831, 0.659, 0.471, 1)
+hidden_roof_color = Color(0.612, 0.463, 0.255, 0.94)
+hidden_floor_color = Color(0.380, 0.290, 0.173, 1)
+storm_color = Color(0.761, 0.435, 0.110, 0.36)
+storm_edge_color = Color(1, 0.690, 0.247, 1)
+lake_count = 4
+river_count = 1
+patch_count = 18
+bush_count = 54
+obstacle_count = 96
+poi_count = 6
+hidden_count = 4
+loot_count = 180
+crate_count = 26
+geyser_count = 12
+campfire_count = 8
+barrel_count = 18
+berry_count = 12
+poi_names = PackedStringArray("Sun Oasis", "Gold Ruins", "Dune Market", "Nomad Wells", "Canyon Gate", "Mirage Spire")
+hidden_names = PackedStringArray("Sunken Tomb", "Sand Vault", "Pharaoh Crypt", "Dune Cellar")
+weather_pool = PackedStringArray("clear", "sandstorm", "heatwave")
+use_grass_texture = false
+initial_zone_padding = 120.0

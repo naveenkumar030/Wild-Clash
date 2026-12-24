@@ -1,6 +1,12 @@
 class_name DrawUtil
 extends RefCounted
 
+static var _round_rect_cache: Dictionary = {}
+const MAX_RR_CACHE: int = 128
+
+static func clear_cache() -> void:
+	_round_rect_cache.clear()
+
 static func font() -> Font:
 	return ThemeDB.fallback_font
 
@@ -40,21 +46,27 @@ static func round_rect(
 	border_color: Color = Color(0, 0, 0, 0),
 	border_width: float = 0.0
 ) -> void:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill_color
 	var r: int = maxi(0, int(round(radius)))
-	sb.corner_radius_top_left = r
-	sb.corner_radius_top_right = r
-	sb.corner_radius_bottom_right = r
-	sb.corner_radius_bottom_left = r
-	sb.anti_aliasing = true
-	if border_width > 0.0 and border_color.a > 0.0:
-		var bw: int = maxi(1, int(round(border_width)))
-		sb.border_width_left = bw
-		sb.border_width_top = bw
-		sb.border_width_right = bw
-		sb.border_width_bottom = bw
-		sb.border_color = border_color
+	var bw: int = maxi(1, int(round(border_width))) if (border_width > 0.0 and border_color.a > 0.0) else 0
+	var key: String = "%d|%d|%d|%d" % [fill_color.to_rgba32(), border_color.to_rgba32() if bw > 0 else 0, r, bw]
+	var sb: StyleBoxFlat = _round_rect_cache.get(key, null)
+	if sb == null:
+		if _round_rect_cache.size() >= MAX_RR_CACHE:
+			_round_rect_cache.clear()
+		sb = StyleBoxFlat.new()
+		sb.bg_color = fill_color
+		sb.corner_radius_top_left = r
+		sb.corner_radius_top_right = r
+		sb.corner_radius_bottom_right = r
+		sb.corner_radius_bottom_left = r
+		sb.anti_aliasing = true
+		if bw > 0:
+			sb.border_width_left = bw
+			sb.border_width_top = bw
+			sb.border_width_right = bw
+			sb.border_width_bottom = bw
+			sb.border_color = border_color
+		_round_rect_cache[key] = sb
 	ci.draw_style_box(sb, rect)
 
 static func dashed_arc(
@@ -93,6 +105,32 @@ static func text_mid(
 		var box_w: float = maxf(200.0, f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x + 12.0)
 		ci.draw_string(f, Vector2(x - box_w, baseline), txt, HORIZONTAL_ALIGNMENT_RIGHT, box_w, s, color)
 	else:
+		ci.draw_string(f, Vector2(x, baseline), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, s, color)
+
+static func text_outline(
+	ci: CanvasItem,
+	txt: String,
+	x: float,
+	y: float,
+	size: int,
+	color: Color = Color("#fff8e7"),
+	outline_color: Color = Color(0.0, 0.0, 0.0, 0.78),
+	outline_size: int = 3,
+	align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER
+) -> void:
+	var f: Font = font()
+	var s: int = maxi(6, size)
+	var baseline: float = y + (f.get_ascent(s) - f.get_descent(s)) * 0.5
+	if align == HORIZONTAL_ALIGNMENT_CENTER:
+		var box_w: float = maxf(200.0, f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x + 24.0)
+		ci.draw_string_outline(f, Vector2(x - box_w * 0.5, baseline), txt, HORIZONTAL_ALIGNMENT_CENTER, box_w, s, outline_size, outline_color)
+		ci.draw_string(f, Vector2(x - box_w * 0.5, baseline), txt, HORIZONTAL_ALIGNMENT_CENTER, box_w, s, color)
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+		var box_w: float = maxf(200.0, f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, s).x + 12.0)
+		ci.draw_string_outline(f, Vector2(x - box_w, baseline), txt, HORIZONTAL_ALIGNMENT_RIGHT, box_w, s, outline_size, outline_color)
+		ci.draw_string(f, Vector2(x - box_w, baseline), txt, HORIZONTAL_ALIGNMENT_RIGHT, box_w, s, color)
+	else:
+		ci.draw_string_outline(f, Vector2(x, baseline), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, s, outline_size, outline_color)
 		ci.draw_string(f, Vector2(x, baseline), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, s, color)
 
 static func draw_star(ci: CanvasItem, cx: float, cy: float, outer_r: float, inner_r: float, color: Color, points: int = 5) -> void:

@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="AnimalAbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/animal_ability_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "sheep"
+display_name = "Sheep"
+role = "prey"
+accent_color = Color(0.969, 0.957, 0.922, 1)
+max_hp = 104.0
+max_stamina = 115.0
+stamina_regen = 30.0
+base_speed = 188.0
+attack_damage = 13.0
+attack_range = 62.0
+attack_arc_cos = 0.22
+attack_cd = 0.42
+attack_stamina_cost = 8.0
+attack_style = "headbutt"
+body_radius = 19.0
+knockback_resist = 0.0
+vision_bonus = 1.0
+strong_against = PackedStringArray("air", "eagle")
+weak_against = PackedStringArray("predator", "lion")
+stage_names = PackedStringArray("Sheep", "Ram", "War Ram")
+stage_hp_mults = PackedFloat32Array(1.0, 1.28, 1.58)
+stage_dmg_mults = PackedFloat32Array(1.0, 1.32, 1.62)
+stage_spd_mults = PackedFloat32Array(1.0, 1.08, 1.14)
+stage_cd_mults = PackedFloat32Array(1.0, 0.90, 0.82)
+evo_xp_req = PackedFloat32Array(40.0, 95.0)
+ability_id = "wool_guard"
+ability_name = "Wool Guard"
+ability_desc = "Grants +45 shield, +20% speed & knockback burst."
+ability_cd = 8.0
+ability_stamina_cost = 22.0
+ability_duration = 4.0
+ability_range = 125.0
+ability_power = 45.0
+dash_distance = 140.0
+dash_cd = 2.6
+dash_stamina_cost = 18.0
+passive_name = "Lucky Graze"
+passive_desc = "Bonus XP & HP from pickups and fastest stamina regen."

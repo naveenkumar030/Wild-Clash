@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="AnimalAbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/animal_ability_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "lion"
+display_name = "Lion"
+role = "predator"
+accent_color = Color(0.949, 0.663, 0.231, 1)
+max_hp = 128.0
+max_stamina = 100.0
+stamina_regen = 24.0
+base_speed = 180.0
+attack_damage = 20.0
+attack_range = 74.0
+attack_arc_cos = 0.20
+attack_cd = 0.46
+attack_stamina_cost = 11.0
+attack_style = "claw"
+body_radius = 22.0
+knockback_resist = 0.15
+vision_bonus = 1.0
+strong_against = PackedStringArray("prey", "deer")
+weak_against = PackedStringArray("elephant", "rhino")
+stage_names = PackedStringArray("Lion", "Alpha Lion", "Apex Lion")
+stage_hp_mults = PackedFloat32Array(1.0, 1.22, 1.48)
+stage_dmg_mults = PackedFloat32Array(1.0, 1.18, 1.40)
+stage_spd_mults = PackedFloat32Array(1.0, 1.05, 1.10)
+stage_cd_mults = PackedFloat32Array(1.0, 0.92, 0.84)
+evo_xp_req = PackedFloat32Array(45.0, 110.0)
+ability_id = "roar"
+ability_name = "King's Roar"
+ability_desc = "AoE shockwave push + 3.5s +25% DMG & speed."
+ability_cd = 7.5
+ability_stamina_cost = 26.0
+ability_duration = 3.5
+ability_range = 175.0
+ability_power = 28.0
+dash_distance = 135.0
+dash_cd = 3.2
+dash_stamina_cost = 22.0
+passive_name = "Pride Might"
+passive_desc = "+15% attack damage while above 50% HP."

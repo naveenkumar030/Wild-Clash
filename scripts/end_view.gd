@@ -199,7 +199,7 @@ func _draw() -> void:
 		"tail_sway": sin(_t * 4.5) * 6.0,
 		"walk_phase": _t * 3.4,
 	}
-	AnimalRenderer.draw_animal(self, champion_k, W * 0.5, ped_y - 42.0 - hop, 32.0, champion_side, champion_tier >= 4, 2 if won else 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, hero_anim, champion_tier)
+	AnimalRenderer.draw_animal(self, champion_k, W * 0.5, ped_y - 42.0 - hop, 32.0, champion_side, false, 2 if won else 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, hero_anim, champion_tier)
 
 	# Reward badge pill
 	if is_campaign and not reward_txt.is_empty():

@@ -2,6 +2,7 @@ extends Control
 
 var discovery := Discovery.new()
 var campaign := CampaignData.new()
+var profile := PlayerProfile.new()
 var battlefield: Battlefield = null
 
 var _top_bar: Control = null
@@ -15,6 +16,28 @@ var _clock_is_stampede: bool = false
 var _btn_mute: IconButton = null
 var _btn_guide: IconButton = null
 var _btn_home: IconButton = null
+
+var _stage: Control = null
+var _br_lobby: BRLobbyView = null
+var _br_scene: BattleRoyaleScene = null
+var _animal_select_view: AnimalSelectView = null
+var _matchmaking_view: MatchmakingView = null
+var _inventory_view: InventoryView = null
+var _settings_view: SettingsView = null
+var _custom_view: CustomizationView = null
+var _missions_view: MissionsView = null
+var _lb_view: LeaderboardView = null
+var _transition: ScreenTransition = null
+
+var _br_low_quality: bool = false
+var _opt_volume: float = 0.9
+var _opt_screen_shake: bool = true
+var _opt_damage_pops: bool = true
+var _opt_weather_fx: bool = true
+var _opt_touch_mode: String = "auto"
+var _return_to_from_settings: String = "menu"
+var _return_to_from_inventory: String = "br_lobby"
+var _pending_solo_launch: bool = false
 
 var _menu_overlay: MenuView = null
 var _end_overlay: EndView = null
@@ -61,9 +84,19 @@ var _pulse_t: float = 0.0
 func _ready() -> void:
 	discovery.load_data()
 	campaign.load_data()
+	profile.load_data()
 	_load_settings()
+	NetworkManager.local_skin = profile.get_skin_for(NetworkManager.local_animal)
+	NetworkManager.local_trail = profile.equipped_trail
+	NetworkManager.local_title = profile.equipped_title
 	_selected_level_id = campaign.unlocked_level
 	_build_backdrop()
+	_stage = Control.new()
+	_stage.size = Vector2(GameData.W, GameData.H + GameData.TOP_BAR_H)
+	_stage.clip_contents = true
+	add_child(_stage)
+	get_viewport().size_changed.connect(_center_stage)
+	_center_stage()
 	_build_top_bar()
 	_btn_mute.set_kind("mute" if Sfx.muted else "sound")
 	_build_battlefield()
@@ -76,9 +109,81 @@ func _ready() -> void:
 	_build_crate_overlay()
 	_build_end_overlay()
 	_build_guide_overlay()
+	_build_br_lobby()
+	_build_pro_ui_overlays()
+	_apply_all_options()
 	_render_discovery_log()
 	_refresh_campaign_ui()
 	_show_only("menu")
+	_check_server_cli_args()
+
+func _exit_tree() -> void:
+	DrawUtil.clear_cache()
+
+func _center_stage() -> void:
+	if _stage == null:
+		return
+	var vp: Vector2 = get_viewport_rect().size
+	_stage.position = Vector2(
+		maxf(0.0, (vp.x - _stage.size.x) * 0.5),
+		maxf(0.0, (vp.y - _stage.size.y) * 0.5)
+	)
+
+func _check_server_cli_args() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if not args.has("--server"):
+		return
+	var p: int = BRTypes.DEFAULT_PORT
+	var fill: bool = not args.has("--no-bots")
+	for a in args:
+		if a.begins_with("--port="):
+			p = clampi(int(a.trim_prefix("--port=")), 1024, 65535)
+		elif a.begins_with("--map="):
+			var mid: String = a.trim_prefix("--map=")
+			if BRMapRegistry.has_id(mid):
+				NetworkManager.map_id = mid
+		elif a.begins_with("--queue="):
+			var qstr: String = a.trim_prefix("--queue=").to_lower()
+			if qstr == "duo": NetworkManager.queue_size = BRTypes.QUEUE_DUO
+			elif qstr == "squad": NetworkManager.queue_size = BRTypes.QUEUE_SQUAD
+			else: NetworkManager.queue_size = BRTypes.QUEUE_SOLO
+	var err: Error = NetworkManager.start_dedicated(p, fill)
+	if err == OK:
+		_launch_br_scene()
+		NetworkManager.trigger_start_match()
+		_br_scene.start_match(NetworkManager.map_seed, 0, NetworkManager.map_id)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _settings_view != null and _settings_view.visible:
+			_close_settings()
+		elif _inventory_view != null and _inventory_view.visible:
+			_close_inventory()
+		elif _animal_select_view != null and _animal_select_view.visible:
+			_show_only("br_lobby")
+		elif _custom_view != null and _custom_view.visible:
+			_open_br_lobby()
+		elif _missions_view != null and _missions_view.visible:
+			_open_br_lobby()
+		elif _lb_view != null and _lb_view.visible:
+			_open_br_lobby()
+		elif _matchmaking_view != null and _matchmaking_view.visible:
+			_cancel_matchmaking()
+		elif _br_scene != null:
+			_close_br_scene()
+		elif _br_lobby != null and _br_lobby.visible:
+			NetworkManager.leave_session()
+			_show_only("menu")
+		elif _guide_overlay != null and _guide_overlay.visible:
+			_toggle_guide(false)
+		elif _crate_overlay != null and _crate_overlay.visible:
+			_show_only(_return_to_from_crates)
+		elif _armory_overlay != null and _armory_overlay.visible:
+			_show_only(_return_to_from_armory)
+		elif _map_overlay != null and _map_overlay.visible:
+			_show_only("menu")
+		elif battlefield != null and battlefield.playing:
+			_on_go_home()
 
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
@@ -92,15 +197,75 @@ func _load_settings() -> void:
 	var saved_diff: String = str(cfg.get_value("settings", "ai_diff", "smart"))
 	if GameData.AI_DIFFS.has(saved_diff):
 		_quick_ai_diff_key = saved_diff
+	NetworkManager.local_name = str(cfg.get_value("br", "name", "WildHunter")).left(16)
+	var br_an: String = str(cfg.get_value("br", "animal", "lion"))
+	if AnimalRegistry.has_id(br_an):
+		NetworkManager.local_animal = br_an
+	var br_q: Variant = cfg.get_value("br", "low_quality", false)
+	_br_low_quality = br_q if br_q is bool else false
+	var br_m: String = str(cfg.get_value("br", "map", "forest"))
+	if BRMapRegistry.has_id(br_m):
+		NetworkManager.map_id = br_m
+	_opt_volume = clampf(float(cfg.get_value("settings", "volume", 0.9)), 0.0, 1.0)
+	_opt_screen_shake = bool(cfg.get_value("settings", "screen_shake", true))
+	_opt_damage_pops = bool(cfg.get_value("settings", "damage_pops", true))
+	_opt_weather_fx = bool(cfg.get_value("settings", "weather_fx", true))
+	var tm: String = str(cfg.get_value("settings", "touch_mode", "auto"))
+	if tm in ["auto", "always", "off"]:
+		_opt_touch_mode = tm
 
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("settings", "muted", Sfx.muted)
+	cfg.set_value("settings", "volume", _opt_volume)
 	cfg.set_value("settings", "mode", _quick_mode_key)
 	cfg.set_value("settings", "ai_diff", _quick_ai_diff_key)
+	cfg.set_value("settings", "screen_shake", _opt_screen_shake)
+	cfg.set_value("settings", "damage_pops", _opt_damage_pops)
+	cfg.set_value("settings", "weather_fx", _opt_weather_fx)
+	cfg.set_value("settings", "touch_mode", _opt_touch_mode)
+	cfg.set_value("br", "name", NetworkManager.local_name)
+	cfg.set_value("br", "animal", NetworkManager.local_animal)
+	cfg.set_value("br", "low_quality", _br_low_quality)
+	cfg.set_value("br", "map", NetworkManager.map_id)
 	var err: Error = cfg.save(GameData.SETTINGS_PATH)
 	if err != OK:
 		push_warning("Failed to save settings to %s (error %d)" % [GameData.SETTINGS_PATH, err])
+
+func _get_options_dict() -> Dictionary:
+	return {
+		"muted": Sfx.muted,
+		"volume": _opt_volume,
+		"low_quality": _br_low_quality,
+		"screen_shake": _opt_screen_shake,
+		"damage_pops": _opt_damage_pops,
+		"weather_fx": _opt_weather_fx,
+		"touch_mode": _opt_touch_mode,
+		"player_name": NetworkManager.local_name,
+		"mode": _quick_mode_key,
+		"ai_diff": _quick_ai_diff_key,
+	}
+
+func _apply_all_options() -> void:
+	Sfx.set_master_volume(_opt_volume)
+	if _btn_mute != null:
+		_btn_mute.set_kind("mute" if Sfx.muted else "sound")
+	if _menu_overlay != null:
+		_menu_overlay.set_muted(Sfx.muted)
+		_menu_overlay.mode_key = _quick_mode_key
+		_menu_overlay.ai_diff_key = _quick_ai_diff_key
+		_menu_overlay.refresh()
+	if battlefield != null and not battlefield.playing:
+		battlefield.mode_key = _quick_mode_key
+		battlefield.ai_diff_key = _quick_ai_diff_key
+	if _br_lobby != null:
+		_br_lobby.low_quality = _br_low_quality
+		_br_lobby.player_name = NetworkManager.local_name
+		_br_lobby.selected_animal = NetworkManager.local_animal
+	if _br_scene != null:
+		_br_scene.apply_options(_get_options_dict())
+	if _settings_view != null:
+		_settings_view.sync_from_dict(_get_options_dict())
 
 func _process(delta: float) -> void:
 	if _clock_is_stampede and _clock_panel != null:
@@ -138,7 +303,7 @@ func _build_top_bar() -> void:
 	_top_bar = bar
 	bar.position = Vector2(0, 0)
 	bar.size = Vector2(GameData.W, GameData.TOP_BAR_H)
-	add_child(bar)
+	_stage.add_child(bar)
 
 	var hbox := HBoxContainer.new()
 	hbox.position = Vector2(6, 4)
@@ -219,7 +384,7 @@ func _build_battlefield() -> void:
 	battlefield.clock_updated.connect(_on_clock_updated)
 	battlefield.match_ended.connect(_on_match_ended)
 	battlefield.discovery_updated.connect(_render_discovery_log)
-	add_child(battlefield)
+	_stage.add_child(battlefield)
 
 func _make_overlay_shell() -> PanelContainer:
 	var ov := PanelContainer.new()
@@ -227,7 +392,7 @@ func _make_overlay_shell() -> PanelContainer:
 	ov.size = Vector2(GameData.W - 36, GameData.H - 36)
 	var sb := DrawUtil.make_stylebox(Color(0.055, 0.141, 0.098, 0.96), Color(1.0, 0.773, 0.192, 0.45), 16, 2, 16, 16)
 	ov.add_theme_stylebox_override("panel", sb)
-	add_child(ov)
+	_stage.add_child(ov)
 	return ov
 
 func _make_cta_button(label_txt: String, style: String = "gold", icon: String = "", font_size: int = 15) -> GlossyButton:
@@ -251,6 +416,10 @@ func _build_menu_overlay() -> void:
 	_menu_overlay.campaign_data = campaign
 	_menu_overlay.mode_key = _quick_mode_key
 	_menu_overlay.ai_diff_key = _quick_ai_diff_key
+	_menu_overlay.battle_royale_pressed.connect(func() -> void:
+		Sfx.unlock()
+		_open_br_lobby()
+	)
 	_menu_overlay.levels_pressed.connect(func() -> void:
 		Sfx.unlock()
 		_open_campaign_map()
@@ -290,7 +459,8 @@ func _build_menu_overlay() -> void:
 		_save_settings()
 	)
 	_menu_overlay.mute_toggled.connect(_on_toggle_mute)
-	add_child(_menu_overlay)
+	_menu_overlay.settings_pressed.connect(func() -> void: _open_settings("menu"))
+	_stage.add_child(_menu_overlay)
 
 func _build_end_overlay() -> void:
 	_end_overlay = EndView.new()
@@ -301,7 +471,7 @@ func _build_end_overlay() -> void:
 		_refresh_campaign_ui()
 		_show_only("menu")
 	)
-	add_child(_end_overlay)
+	_stage.add_child(_end_overlay)
 
 func _build_map_overlay() -> void:
 	var full_h: float = float(GameData.H + GameData.TOP_BAR_H)
@@ -309,7 +479,7 @@ func _build_map_overlay() -> void:
 	_map_overlay.position = Vector2.ZERO
 	_map_overlay.size = Vector2(GameData.W, full_h)
 	_map_overlay.clip_contents = true
-	add_child(_map_overlay)
+	_stage.add_child(_map_overlay)
 
 	# Solid backdrop beneath map (zero battlefield bleed!)
 	var bg := ColorRect.new()
@@ -475,9 +645,11 @@ func _build_armory_overlay() -> void:
 		_refresh_campaign_ui()
 		_show_only(_return_to_from_armory)
 	)
-	_armory_overlay.crates_pressed.connect(func() -> void: _open_crates("armory", "boxes"))
+	_armory_overlay.crates_pressed.connect(func() -> void:
+		_open_crates("armory", "boxes" if campaign.total_crates() > 0 else "gear")
+	)
 	_armory_overlay.data_changed.connect(_refresh_campaign_ui)
-	add_child(_armory_overlay)
+	_stage.add_child(_armory_overlay)
 
 func _build_crate_overlay() -> void:
 	_crate_overlay = CrateView.new()
@@ -487,7 +659,258 @@ func _build_crate_overlay() -> void:
 		_show_only(_return_to_from_crates)
 	)
 	_crate_overlay.data_changed.connect(_refresh_campaign_ui)
-	add_child(_crate_overlay)
+	_stage.add_child(_crate_overlay)
+
+func _build_br_lobby() -> void:
+	_br_lobby = BRLobbyView.new()
+	_br_lobby.campaign_data = campaign
+	_br_lobby.profile = profile
+	_br_lobby.low_quality = _br_low_quality
+	_br_lobby.visible = false
+	_br_lobby.back_pressed.connect(func() -> void:
+		_save_settings()
+		_refresh_campaign_ui()
+		_show_only("menu")
+	)
+	_br_lobby.quality_changed.connect(func(is_low: bool) -> void:
+		_br_low_quality = is_low
+		_save_settings()
+	)
+	_br_lobby.open_animal_select_pressed.connect(func() -> void:
+		if _animal_select_view != null:
+			_animal_select_view.selected_id = NetworkManager.local_animal
+			_animal_select_view.refresh()
+		_transition_to("animal_select")
+	)
+	_br_lobby.open_inventory_pressed.connect(func() -> void: _open_inventory("br_lobby", false, {}))
+	_br_lobby.open_settings_pressed.connect(func() -> void: _open_settings("br_lobby"))
+	_br_lobby.open_customization_pressed.connect(func() -> void:
+		if _custom_view != null:
+			_custom_view.animal_id = NetworkManager.local_animal
+			_custom_view.refresh()
+		_transition_to("customization")
+	)
+	_br_lobby.open_missions_pressed.connect(func() -> void:
+		if _missions_view != null:
+			_missions_view.refresh()
+		_transition_to("missions")
+	)
+	_br_lobby.open_leaderboard_pressed.connect(func() -> void:
+		if _lb_view != null:
+			_lb_view.refresh()
+			if NetworkManager.is_online():
+				_lb_view.request_sync()
+		_transition_to("leaderboard")
+	)
+	_br_lobby.launch_match_requested.connect(_on_br_launch_requested)
+	NetworkManager.match_started.connect(_on_net_match_started)
+	add_child(_br_lobby)
+
+func _build_pro_ui_overlays() -> void:
+	_transition = ScreenTransition.new()
+	add_child(_transition)
+
+	_animal_select_view = AnimalSelectView.new()
+	_animal_select_view.campaign_data = campaign
+	_animal_select_view.selected_id = NetworkManager.local_animal
+	_animal_select_view.visible = false
+	_animal_select_view.back_pressed.connect(func() -> void: _transition_to("br_lobby"))
+	_animal_select_view.animal_confirmed.connect(func(aid: String) -> void:
+		NetworkManager.set_local_profile(NetworkManager.local_name, aid, campaign.get_tier(aid))
+		if _br_lobby != null:
+			_br_lobby.selected_animal = aid
+			_br_lobby._refresh_ui()
+		_save_settings()
+		_transition_to("br_lobby")
+	)
+	add_child(_animal_select_view)
+
+	_matchmaking_view = MatchmakingView.new()
+	_matchmaking_view.visible = false
+	_matchmaking_view.cancelled.connect(_cancel_matchmaking)
+	_matchmaking_view.ready_to_drop.connect(func() -> void:
+		if _pending_solo_launch:
+			_pending_solo_launch = false
+			NetworkManager.start_solo()
+			NetworkManager.trigger_start_match()
+	)
+	add_child(_matchmaking_view)
+
+	_custom_view = CustomizationView.new()
+	_custom_view.profile = profile
+	_custom_view.campaign_data = campaign
+	_custom_view.visible = false
+	_custom_view.closed.connect(func() -> void: _open_br_lobby())
+	_custom_view.appearance_changed.connect(func() -> void:
+		NetworkManager.local_skin = profile.get_skin_for(NetworkManager.local_animal)
+		NetworkManager.local_trail = profile.equipped_trail
+		NetworkManager.local_title = profile.equipped_title
+		NetworkManager.set_local_profile(NetworkManager.local_name, NetworkManager.local_animal, campaign.get_tier(NetworkManager.local_animal), NetworkManager.local_skin)
+		if _br_lobby != null:
+			_br_lobby._refresh_ui()
+		_refresh_campaign_ui()
+	)
+	add_child(_custom_view)
+
+	_missions_view = MissionsView.new()
+	_missions_view.profile = profile
+	_missions_view.campaign_data = campaign
+	_missions_view.visible = false
+	_missions_view.closed.connect(func() -> void: _open_br_lobby())
+	_missions_view.rewards_claimed.connect(func() -> void:
+		if _br_lobby != null:
+			_br_lobby._refresh_ui()
+		_refresh_campaign_ui()
+	)
+	add_child(_missions_view)
+
+	_lb_view = LeaderboardView.new()
+	_lb_view.profile = profile
+	_lb_view.visible = false
+	_lb_view.closed.connect(func() -> void: _open_br_lobby())
+	add_child(_lb_view)
+
+	var modal_layer := CanvasLayer.new()
+	modal_layer.layer = 30
+	add_child(modal_layer)
+
+	_inventory_view = InventoryView.new()
+	_inventory_view.campaign_data = campaign
+	_inventory_view.visible = false
+	_inventory_view.closed.connect(_close_inventory)
+	_inventory_view.open_vault_pressed.connect(func() -> void: _open_crates("br_lobby", "boxes"))
+	_inventory_view.loadout_changed.connect(_refresh_campaign_ui)
+	modal_layer.add_child(_inventory_view)
+
+	_settings_view = SettingsView.new()
+	_settings_view.visible = false
+	_settings_view.closed.connect(_close_settings)
+	_settings_view.settings_changed.connect(func(opts: Dictionary) -> void:
+		Sfx.muted = bool(opts.get("muted", Sfx.muted))
+		_opt_volume = clampf(float(opts.get("volume", _opt_volume)), 0.0, 1.0)
+		_br_low_quality = bool(opts.get("low_quality", _br_low_quality))
+		_opt_screen_shake = bool(opts.get("screen_shake", _opt_screen_shake))
+		_opt_damage_pops = bool(opts.get("damage_pops", _opt_damage_pops))
+		_opt_weather_fx = bool(opts.get("weather_fx", _opt_weather_fx))
+		_opt_touch_mode = str(opts.get("touch_mode", _opt_touch_mode))
+		NetworkManager.local_name = str(opts.get("player_name", NetworkManager.local_name)).strip_edges().left(16)
+		var m: String = str(opts.get("mode", _quick_mode_key))
+		if GameData.MODES.has(m): _quick_mode_key = m
+		var d: String = str(opts.get("ai_diff", _quick_ai_diff_key))
+		if GameData.AI_DIFFS.has(d): _quick_ai_diff_key = d
+		_apply_all_options()
+		_save_settings()
+	)
+	_settings_view.reset_requested.connect(func() -> void:
+		Sfx.muted = false
+		_opt_volume = 0.9
+		_br_low_quality = false
+		_opt_screen_shake = true
+		_opt_damage_pops = true
+		_opt_weather_fx = true
+		_opt_touch_mode = "auto"
+		_quick_mode_key = "standard"
+		_quick_ai_diff_key = "smart"
+		_apply_all_options()
+		_save_settings()
+	)
+	modal_layer.add_child(_settings_view)
+
+func _transition_to(which: String) -> void:
+	if _transition != null:
+		_transition.play(func() -> void: _show_only(which), 0.22)
+	else:
+		_show_only(which)
+
+func _open_settings(return_to: String) -> void:
+	_return_to_from_settings = return_to
+	_settings_view.sync_from_dict(_get_options_dict())
+	_settings_view.visible = true
+
+func _close_settings() -> void:
+	if _settings_view != null:
+		_settings_view.visible = false
+	if _return_to_from_settings != "br_game":
+		_show_only(_return_to_from_settings)
+
+func _open_inventory(return_to: String, in_br: bool, stats: Dictionary) -> void:
+	_return_to_from_inventory = return_to
+	_inventory_view.set_br_context(in_br, stats)
+	_inventory_view.visible = true
+
+func _close_inventory() -> void:
+	if _inventory_view != null:
+		_inventory_view.visible = false
+	if _return_to_from_inventory != "br_game":
+		_show_only(_return_to_from_inventory)
+
+func _cancel_matchmaking() -> void:
+	_pending_solo_launch = false
+	NetworkManager.leave_session()
+	_transition_to("br_lobby")
+
+func _open_br_lobby() -> void:
+	if _br_lobby != null:
+		_br_lobby.low_quality = _br_low_quality
+		_br_lobby.selected_animal = NetworkManager.local_animal
+		_br_lobby.selected_queue = NetworkManager.queue_size
+		_br_lobby._refresh_ui()
+		_br_lobby.visible = true
+	_transition_to("br_lobby")
+
+func _on_br_launch_requested(p_mode: int, _ip: String, _port: int, p_fill_bots: bool, p_name: String, p_animal: String) -> void:
+	NetworkManager.local_skin = profile.get_skin_for(p_animal)
+	NetworkManager.local_trail = profile.equipped_trail
+	NetworkManager.local_title = profile.equipped_title
+	NetworkManager.set_local_profile(p_name, p_animal, campaign.get_tier(p_animal), NetworkManager.local_skin)
+	NetworkManager.fill_bots = p_fill_bots
+	_save_settings()
+	if p_mode == NetworkManager.NetMode.SOLO:
+		if DisplayServer.get_name() == "headless":
+			NetworkManager.start_solo()
+			NetworkManager.trigger_start_match()
+		else:
+			_pending_solo_launch = true
+			_show_only("matchmaking")
+			_matchmaking_view.start_search("FINDING WILD CONTENDERS", p_animal, NetworkManager.map_id, true, 1.35)
+	elif p_mode == NetworkManager.NetMode.HOST and NetworkManager.mode == NetworkManager.NetMode.HOST:
+		NetworkManager.trigger_start_match()
+
+func _on_net_match_started(map_seed: int, local_actor_id: int, p_map_id: String = "forest") -> void:
+	_pending_solo_launch = false
+	_launch_br_scene()
+	_br_scene.start_match(map_seed, local_actor_id, p_map_id)
+
+func _launch_br_scene() -> void:
+	if _br_scene != null:
+		_br_scene.queue_free()
+		_br_scene = null
+	var packed := load("res://scenes/battle_royale.tscn") as PackedScene
+	_br_scene = packed.instantiate() as BattleRoyaleScene
+	_br_scene.low_quality = _br_low_quality
+	_br_scene.screen_shake_enabled = _opt_screen_shake
+	_br_scene.show_damage_pops = _opt_damage_pops
+	_br_scene.show_weather_fx = _opt_weather_fx
+	_br_scene.touch_mode = _opt_touch_mode
+	_br_scene.exit_to_lobby.connect(_close_br_scene)
+	_br_scene.inventory_requested.connect(func(br_kit: Dictionary) -> void: _open_inventory("br_game", true, br_kit))
+	_br_scene.settings_requested.connect(func() -> void: _open_settings("br_game"))
+	_br_scene.match_completed_profile.connect(func(match_res: Dictionary) -> void:
+		var rew: Dictionary = profile.record_br_match(match_res, campaign)
+		if _br_scene != null:
+			_br_scene.append_reward_summary(rew)
+		_refresh_campaign_ui()
+	)
+	add_child(_br_scene)
+	_show_only("br_game")
+
+func _close_br_scene() -> void:
+	if _br_scene != null:
+		_br_low_quality = _br_scene.low_quality
+		_br_scene.queue_free()
+		_br_scene = null
+	_save_settings()
+	_open_br_lobby()
 
 func _open_crates(return_to: String, tab: String = "boxes") -> void:
 	_return_to_from_crates = return_to
@@ -881,6 +1304,25 @@ func _set_guide_tab(idx: int) -> void:
 		_render_discovery_log()
 
 func _show_only(which: String) -> void:
+	var in_full: bool = (which in ["br_lobby", "br_game", "animal_select", "matchmaking", "customization", "missions", "leaderboard"])
+	if _stage != null:
+		_stage.visible = not in_full
+	if _br_lobby != null:
+		_br_lobby.visible = (which == "br_lobby")
+	if _animal_select_view != null:
+		_animal_select_view.visible = (which == "animal_select")
+	if _matchmaking_view != null:
+		_matchmaking_view.visible = (which == "matchmaking")
+	if _custom_view != null:
+		_custom_view.visible = (which == "customization")
+	if _missions_view != null:
+		_missions_view.visible = (which == "missions")
+	if _lb_view != null:
+		_lb_view.visible = (which == "leaderboard")
+	if _inventory_view != null and which != "inventory":
+		_inventory_view.visible = false
+	if _settings_view != null and which != "settings":
+		_settings_view.visible = false
 	_menu_overlay.visible = (which == "menu")
 	_map_overlay.visible = (which == "map")
 	_armory_overlay.visible = (which == "armory")

@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="BRMapDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/br_map_def.gd" id="1_map"]
+
+[resource]
+script = ExtResource("1_map")
+id = "forest"
+display_name = "Whispering Forest"
+subtitle = "Lush woods, clear streams & hidden groves."
+world_size = 4000.0
+ocean_color = Color(0.075, 0.227, 0.267, 1)
+base_ground_color = Color(0.184, 0.431, 0.231, 1)
+alt_ground_color = Color(0.216, 0.486, 0.263, 1)
+border_color = Color(1, 0.835, 0.310, 1)
+liquid_kind = "water"
+liquid_bank_color = Color(0.741, 0.659, 0.427, 1)
+liquid_color = Color(0.141, 0.522, 0.659, 1)
+liquid_inner_color = Color(0.227, 0.706, 0.839, 1)
+patch_kind = "mud"
+patch_color = Color(0.412, 0.278, 0.149, 0.72)
+bush_outer_color = Color(0.102, 0.345, 0.149, 1)
+bush_inner_color = Color(0.196, 0.576, 0.255, 1)
+tree_style = "oak"
+tree_color = Color(0.149, 0.447, 0.204, 1)
+tree_highlight_color = Color(0.314, 0.690, 0.282, 1)
+rock_color = Color(0.369, 0.427, 0.451, 1)
+rock_highlight_color = Color(0.561, 0.627, 0.651, 1)
+hidden_roof_color = Color(0.125, 0.298, 0.165, 0.94)
+hidden_floor_color = Color(0.278, 0.227, 0.157, 1)
+storm_color = Color(0.490, 0.122, 0.651, 0.34)
+storm_edge_color = Color(1, 0.353, 0.949, 1)
+lake_count = 5
+river_count = 1
+patch_count = 14
+bush_count = 88
+obstacle_count = 115
+poi_count = 6
+hidden_count = 4
+loot_count = 185
+crate_count = 24
+geyser_count = 10
+campfire_count = 9
+barrel_count = 14
+berry_count = 22
+poi_names = PackedStringArray("Oak Camp", "Moss Shrine", "Ranger Lodge", "Twin Stream", "Amber Glade", "Crown Hollow")
+hidden_names = PackedStringArray("Hollow Grove", "Elder Den", "Moss Vault", "Whisper Cave")
+weather_pool = PackedStringArray("clear", "rain", "fog")
+use_grass_texture = true
+initial_zone_padding = 120.0

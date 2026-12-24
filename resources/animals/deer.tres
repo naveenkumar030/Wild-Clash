@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="AnimalAbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/animal_ability_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "deer"
+display_name = "Deer"
+role = "prey"
+accent_color = Color(0.722, 0.486, 0.294, 1)
+max_hp = 108.0
+max_stamina = 130.0
+stamina_regen = 32.0
+base_speed = 216.0
+attack_damage = 15.0
+attack_range = 66.0
+attack_arc_cos = 0.25
+attack_cd = 0.38
+attack_stamina_cost = 9.0
+attack_style = "kick"
+body_radius = 20.0
+knockback_resist = 0.0
+vision_bonus = 1.08
+strong_against = PackedStringArray("croc", "elephant")
+weak_against = PackedStringArray("lion", "eagle")
+stage_names = PackedStringArray("Deer", "Great Stag", "Elder Stag")
+stage_hp_mults = PackedFloat32Array(1.0, 1.24, 1.50)
+stage_dmg_mults = PackedFloat32Array(1.0, 1.28, 1.55)
+stage_spd_mults = PackedFloat32Array(1.0, 1.06, 1.12)
+stage_cd_mults = PackedFloat32Array(1.0, 0.90, 0.80)
+evo_xp_req = PackedFloat32Array(40.0, 95.0)
+ability_id = "fleet_gale"
+ability_name = "Fleet Gale"
+ability_desc = "Wind sprint (+42% speed), resets dash & heals 18."
+ability_cd = 6.5
+ability_stamina_cost = 20.0
+ability_duration = 3.0
+ability_range = 140.0
+ability_power = 18.0
+dash_distance = 175.0
+dash_cd = 2.2
+dash_stamina_cost = 18.0
+passive_name = "Wild Stride"
+passive_desc = "Fastest base runner; extra speed near bushes."

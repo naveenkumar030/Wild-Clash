@@ -20,6 +20,7 @@ var scroll_offset_y: float = 0.0
 var _pulse_t: float = 0.0
 var _node_pos: Array[Vector2] = []
 var _bg_tex: Texture2D = null
+var _bg_load_tried: bool = false
 
 var _node_sc: Array[float] = []
 var _node_vsc: Array[float] = []
@@ -54,8 +55,6 @@ func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	if ResourceLoader.exists("res://campaign_map_bg.png"):
-		_bg_tex = load("res://campaign_map_bg.png")
 	var sg := Gradient.new()
 	sg.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
 	sg.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.82), Color(1, 1, 1, 0.0)])
@@ -276,7 +275,15 @@ func _try_click_level(pos: Vector2) -> void:
 		spawn_burst_at_level(lv, Color("#8aa399"))
 		Sfx.tone(170.0, 0.09, "sawtooth", 0.03, -45.0)
 
+func _ensure_bg_tex() -> void:
+	if _bg_load_tried:
+		return
+	_bg_load_tried = true
+	if ResourceLoader.exists("res://campaign_map_bg.png"):
+		_bg_tex = load("res://campaign_map_bg.png")
+
 func _draw() -> void:
+	_ensure_bg_tex()
 	var view_top: float = scroll_offset_y - 120.0
 	var view_bot: float = scroll_offset_y + 860.0
 
@@ -484,4 +491,4 @@ func _draw() -> void:
 			"blink": _hero_blink_dur > 0.0,
 			"rot": sin(_pulse_t * 2.5) * 0.04 if not _hero_hopping else _hero_facing * 0.14,
 		}
-		AnimalRenderer.draw_animal(self, "lion", h_x, h_y, 16.5, 0, hero_tier >= 4, 1 if hero_tier >= 3 else 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, hero_anim, hero_tier)
+		AnimalRenderer.draw_animal(self, "lion", h_x, h_y, 16.5, 0, false, 1 if hero_tier >= 3 else 0, "", null, 0.0, 1.0, Transform2D.IDENTITY, hero_anim, hero_tier)

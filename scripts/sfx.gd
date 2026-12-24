@@ -46,19 +46,23 @@ var _jingle_timer: Dictionary = {}
 var _last_hit_ms: int = 0
 var _last_thud_ms: int = 0
 var _last_call_ms: int = 0
+var _last_br_ms: int = 0
+var _is_headless: bool = false
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.randomize()
-	var gen := AudioStreamGenerator.new()
-	gen.mix_rate = MIX_RATE
-	gen.buffer_length = 0.25
-	_player = AudioStreamPlayer.new()
-	_player.stream = gen
-	_player.volume_db = -3.0
-	add_child(_player)
-	_player.play()
-	_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
+	_is_headless = (DisplayServer.get_name() == "headless")
+	if not _is_headless:
+		var gen := AudioStreamGenerator.new()
+		gen.mix_rate = MIX_RATE
+		gen.buffer_length = 0.25
+		_player = AudioStreamPlayer.new()
+		_player.stream = gen
+		_player.volume_db = -3.0
+		add_child(_player)
+		_player.play()
+		_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 
 	for ck in CLIP_PATHS.keys():
 		var path: String = str(CLIP_PATHS[ck])
@@ -83,10 +87,15 @@ func _exit_tree() -> void:
 	_pool_timers.clear()
 	_animal_timer.clear()
 	_jingle_timer.clear()
-	_playback = null
 	if _player != null:
 		_player.stop()
+	if _playback != null:
+		_playback = null
+	if _player != null:
 		_player.stream = null
+		remove_child(_player)
+		_player.free()
+		_player = null
 	for ap in _pool:
 		ap.stop()
 		ap.stream = null
@@ -129,16 +138,19 @@ func _process(delta: float) -> void:
 			kept_pt.append(pt)
 	_pool_timers = kept_pt
 
-	# Procedural AudioStreamGenerator synthesis (snappy arcade combat SFX)
+	# Skip expensive synth loop when headless or muted with no active voices.
+	if _is_headless or _player == null:
+		return
 	if _playback == null:
-		if _player != null:
-			_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
+		_playback = _player.get_stream_playback() as AudioStreamGeneratorPlayback
 		if _playback == null:
 			return
+	if muted and _voices.is_empty():
+		return
 	var avail: int = _playback.get_frames_available()
 	if avail <= 0:
 		return
-	var to_fill: int = mini(avail, 1024)
+	var to_fill: int = mini(avail, 512)
 	var inv_rate: float = 1.0 / MIX_RATE
 	for _i in to_fill:
 		if _voices.is_empty():
@@ -429,3 +441,92 @@ func stampede() -> void:
 func hurt() -> void:
 	tone(145.0, 0.18, "sawtooth", 0.055, -75.0)
 	noise(0.10, 300.0, 0.036)
+
+# === Battle Royale distance-friendly SFX ===
+func br_ability(animal_k: String, vol_scale: float = 1.0) -> void:
+	if muted or vol_scale <= 0.15:
+		return
+	var now_ms: int = Time.get_ticks_msec()
+	if now_ms - _last_br_ms < 120:
+		return
+	_last_br_ms = now_ms
+	match animal_k:
+		"lion":
+			tone(135.0, 0.28, "sawtooth", 0.06 * vol_scale, 95.0)
+			animal_call("lion", 2)
+		"tiger":
+			tone(360.0, 0.14, "sawtooth", 0.045 * vol_scale, -140.0)
+			animal_call("tiger", 2)
+		"croc":
+			tone(180.0, 0.09, "square", 0.04 * vol_scale, -110.0)
+			noise(0.14, 1500.0, 0.03 * vol_scale)
+		"sheep":
+			tone(520.0, 0.18, "sine", 0.045 * vol_scale, 220.0)
+		"deer":
+			noise(0.16, 1200.0, 0.038 * vol_scale)
+			tone(420.0, 0.11, "triangle", 0.03 * vol_scale, 180.0)
+		"elephant":
+			tone(86.0, 0.28, "sine", 0.08 * vol_scale, -44.0)
+			noise(0.18, 340.0, 0.045 * vol_scale)
+		"rhino":
+			charge()
+		"eagle":
+			animal_call("eagle", 2)
+			noise(0.18, 1900.0, 0.035 * vol_scale)
+
+func br_dash() -> void:
+	if muted:
+		return
+	noise(0.09, 1300.0, 0.034)
+	tone(280.0, 0.08, "sine", 0.028, 190.0)
+
+func br_pickup() -> void:
+	coin()
+
+func br_kill() -> void:
+	if muted:
+		return
+	tone(520.0, 0.10, "triangle", 0.05, 160.0)
+	tone(780.0, 0.16, "triangle", 0.05, 120.0, 0.06)
+
+func br_zone_tick() -> void:
+	if muted:
+		return
+	tone(160.0, 0.10, "sawtooth", 0.03, -40.0)
+
+# === Polished UI SFX & Master Volume ===
+var master_volume: float = 0.9
+
+func set_master_volume(linear_val: float) -> void:
+	master_volume = clampf(linear_val, 0.0, 1.0)
+	var bus_idx: int = AudioServer.get_bus_index("Master")
+	if bus_idx >= 0:
+		if master_volume <= 0.001:
+			AudioServer.set_bus_mute(bus_idx, true)
+		else:
+			AudioServer.set_bus_mute(bus_idx, false)
+			AudioServer.set_bus_volume_db(bus_idx, linear_to_db(master_volume))
+
+func ui_click() -> void:
+	if muted:
+		return
+	tone(540.0, 0.045, "triangle", 0.026, 90.0)
+
+func ui_confirm() -> void:
+	if muted:
+		return
+	tone(520.0, 0.06, "triangle", 0.032, 110.0)
+	tone(780.0, 0.09, "triangle", 0.032, 80.0, 0.045)
+
+func ui_back() -> void:
+	if muted:
+		return
+	tone(420.0, 0.055, "sine", 0.028, -110.0)
+
+func match_found() -> void:
+	if muted:
+		return
+	tone(440.0, 0.10, "triangle", 0.045, 0.0, 0.0)
+	tone(554.0, 0.10, "triangle", 0.045, 0.0, 0.08)
+	tone(659.0, 0.14, "triangle", 0.050, 0.0, 0.16)
+	tone(880.0, 0.22, "triangle", 0.055, 0.0, 0.24)

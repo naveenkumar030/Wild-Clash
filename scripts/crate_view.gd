@@ -503,7 +503,7 @@ func _draw_opening_stage() -> void:
 			if kind == "item":
 				_draw_item_icon(str(rw.get("slot", "weapon")), 0.0, -8.0, 22.0, rcol)
 			elif kind == "armor":
-				AnimalRenderer.draw_animal(self, str(rw.get("animal_k", "lion")), 0.0, -10.0, 24.0, 0, int(rw.get("tier", 0)) >= 4, 0, "", null, 0.0, 1.0, card_xf, {}, int(rw.get("tier", 1)))
+				AnimalRenderer.draw_animal(self, str(rw.get("animal_k", "lion")), 0.0, -10.0, 24.0, 0, false, 0, "", null, 0.0, 1.0, card_xf, {}, int(rw.get("tier", 1)))
 				draw_set_transform_matrix(card_xf)
 			else:
 				DrawUtil.draw_coin_icon(self, 0.0, -10.0, 22.0)

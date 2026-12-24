@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="AnimalAbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/animal_ability_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "eagle"
+display_name = "Eagle"
+role = "air"
+accent_color = Color(0.478, 0.290, 0.169, 1)
+max_hp = 102.0
+max_stamina = 120.0
+stamina_regen = 29.0
+base_speed = 208.0
+attack_damage = 16.0
+attack_range = 82.0
+attack_arc_cos = 0.18
+attack_cd = 0.42
+attack_stamina_cost = 10.0
+attack_style = "swoop"
+body_radius = 19.0
+knockback_resist = 0.10
+vision_bonus = 1.24
+strong_against = PackedStringArray("croc", "elephant")
+weak_against = PackedStringArray("sheep", "tiger")
+stage_names = PackedStringArray("Eagle", "Storm Eagle", "Tempest Eagle")
+stage_hp_mults = PackedFloat32Array(1.0, 1.20, 1.44)
+stage_dmg_mults = PackedFloat32Array(1.0, 1.22, 1.46)
+stage_spd_mults = PackedFloat32Array(1.0, 1.06, 1.12)
+stage_cd_mults = PackedFloat32Array(1.0, 0.90, 0.82)
+evo_xp_req = PackedFloat32Array(45.0, 105.0)
+ability_id = "sky_dive"
+ability_name = "Sky Dive"
+ability_desc = "Soar over obstacles, then slam AoE + weaken."
+ability_cd = 6.8
+ability_stamina_cost = 25.0
+ability_duration = 0.45
+ability_range = 285.0
+ability_power = 32.0
+dash_distance = 165.0
+dash_cd = 2.6
+dash_stamina_cost = 20.0
+passive_name = "Hawk Sight"
+passive_desc = "Wider camera vision and ignores water slow."

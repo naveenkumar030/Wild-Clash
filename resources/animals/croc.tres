@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="AnimalAbilityDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/data/animal_ability_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = "croc"
+display_name = "Croc"
+role = "predator"
+accent_color = Color(0.310, 0.616, 0.290, 1)
+max_hp = 148.0
+max_stamina = 95.0
+stamina_regen = 21.0
+base_speed = 156.0
+attack_damage = 22.0
+attack_range = 76.0
+attack_arc_cos = 0.36
+attack_cd = 0.54
+attack_stamina_cost = 13.0
+attack_style = "bite"
+body_radius = 24.0
+knockback_resist = 0.45
+vision_bonus = 1.0
+strong_against = PackedStringArray("tiger", "prey")
+weak_against = PackedStringArray("eagle", "deer")
+stage_names = PackedStringArray("Croc", "Alpha Croc", "Apex Croc")
+stage_hp_mults = PackedFloat32Array(1.0, 1.24, 1.52)
+stage_dmg_mults = PackedFloat32Array(1.0, 1.18, 1.38)
+stage_spd_mults = PackedFloat32Array(1.0, 1.04, 1.08)
+stage_cd_mults = PackedFloat32Array(1.0, 0.92, 0.85)
+evo_xp_req = PackedFloat32Array(45.0, 110.0)
+ability_id = "death_roll"
+ability_name = "Death Roll"
+ability_desc = "Jaw lunge that roots, deals heavy DMG & heals 25%."
+ability_cd = 7.0
+ability_stamina_cost = 28.0
+ability_duration = 1.1
+ability_range = 150.0
+ability_power = 34.0
+dash_distance = 115.0
+dash_cd = 3.6
+dash_stamina_cost = 24.0
+passive_name = "River King"
+passive_desc = "+40% speed and steady heal inside water."
