@@ -8,6 +8,37 @@ const SNAPSHOT_HZ: float = 15.0
 const SNAPSHOT_INTERVAL: float = 1.0 / SNAPSHOT_HZ
 const INTEREST_RADIUS: float = 960.0
 const DEFAULT_PORT: int = 7777
+const DUEL_PORT: int = 7780
+const DUEL_ROOM_CODE_LEN: int = 6
+const ROOM_CODE_ALPHABET: String = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const DUEL_RECONNECT_GRACE_SEC: float = 12.0
+const DUEL_INITIAL_RADIUS: float = 560.0
+const DUEL_SPAWN_OFFSET: float = 210.0
+
+# Brisk shrinking storm phases for 1v1 private arena duels
+const DUEL_ZONE_PHASES: Array[Array] = [
+	[15.0, 14.0, 360.0, 4.0],
+	[12.0, 12.0, 180.0, 8.0],
+	[10.0, 10.0, 48.0,  16.0],
+]
+
+static func generate_room_code(rng: RandomNumberGenerator) -> String:
+	var out: String = ""
+	var alpha_len: int = ROOM_CODE_ALPHABET.length()
+	for _i in DUEL_ROOM_CODE_LEN:
+		out += ROOM_CODE_ALPHABET[rng.randi() % alpha_len]
+	return out
+
+static func sanitize_room_code(raw: String) -> String:
+	var clean: String = raw.strip_edges().to_upper()
+	var out: String = ""
+	for i in clean.length():
+		var ch: String = clean[i]
+		if ROOM_CODE_ALPHABET.contains(ch):
+			out += ch
+		if out.length() >= DUEL_ROOM_CODE_LEN:
+			break
+	return out
 
 # Team Queue modes
 const QUEUE_SOLO: int = 1

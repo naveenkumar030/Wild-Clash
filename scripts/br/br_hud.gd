@@ -75,6 +75,8 @@ var zone_shrinking: bool = false
 var mode_tag: String = "SOLO • BOTS"
 var low_quality: bool = false
 var spectating_name: String = ""
+var net_status_text: String = ""
+var rtt_ms: int = -1
 
 var world: BRWorldConfig = null
 var minimap_texture: Texture2D = null
@@ -430,6 +432,10 @@ func _draw_hud() -> void:
 	DrawUtil.round_rect(_overlay_draw, Rect2(10, 46, 118, 20), 7.0, Color(0.04, 0.12, 0.08, 0.78), Color("#3ae8d0"), 1.0)
 	var m_txt: String = ("%s • T:%d" % [BRTypes.queue_label(queue_size), alive_teams]) if queue_size > 1 else mode_tag
 	DrawUtil.text_mid(_overlay_draw, m_txt, 69.0, 56.0, 9, Color("#6ef7e4"))
+	if rtt_ms >= 0:
+		var rtt_col: Color = Color("#49e368") if rtt_ms < 80 else (Color("#ffd54f") if rtt_ms < 160 else Color("#ff6b57"))
+		DrawUtil.round_rect(_overlay_draw, Rect2(134, 46, 60, 20), 7.0, Color(0.04, 0.12, 0.08, 0.80), rtt_col, 1.0)
+		DrawUtil.text_mid(_overlay_draw, "%d ms" % rtt_ms, 164.0, 56.0, 9, rtt_col)
 
 	# Top-center storm timer banner + Weather / Biome chip
 	var z_col: Color = Color("#ff5af2") if zone_shrinking else Color("#d6b5ff")
@@ -487,6 +493,9 @@ func _draw_hud() -> void:
 	if not spectating_name.is_empty():
 		DrawUtil.round_rect(_overlay_draw, Rect2(vw * 0.5 - 102.0, 42.0, 204.0, 22.0), 8.0, Color(0.04, 0.12, 0.08, 0.85), Color("#6ef7e4"), 1.2)
 		DrawUtil.text_mid(_overlay_draw, "SPECTATING: " + spectating_name.to_upper(), vw * 0.5, 53.0, 10, Color("#96fff0"))
+	if not net_status_text.is_empty():
+		DrawUtil.round_rect(_overlay_draw, Rect2(vw * 0.5 - 138.0, 84.0, 276.0, 26.0), 9.0, Color(0.28, 0.14, 0.02, 0.92), Color("#ffd54f"), 1.5)
+		DrawUtil.text_mid(_overlay_draw, net_status_text, vw * 0.5, 97.0, 11, Color("#ffe885"))
 
 	# Kill feed + Duo/Squad teammate strip
 	var feed_y0: float = 76.0

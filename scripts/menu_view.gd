@@ -2,6 +2,7 @@ class_name MenuView
 extends Control
 
 signal battle_royale_pressed
+signal duel_1v1_pressed
 signal levels_pressed
 signal quick_match_pressed
 signal duo_pressed
@@ -164,14 +165,22 @@ func _ready() -> void:
 	_btn_diff.pressed.connect(func() -> void: diff_cycled.emit())
 	add_child(_btn_diff)
 
-	# Flagship CTA: 50-PLAYER BATTLE ROYALE (Online + Bots)
+	# Flagship Row: 50-Player BR + 1v1 Online Private Room Duel
 	_btn_br = GlossyButton.new()
-	_btn_br.setup("BATTLE ROYALE • 50P", "red", "star", 16, 14.0, 5.5)
-	_btn_br.icon_size = 8.5
+	_btn_br.setup("BATTLE ROYALE • 50P", "red", "star", 14, 14.0, 5.5)
+	_btn_br.icon_size = 7.5
 	_btn_br.position = Vector2(24, 506)
-	_btn_br.size = Vector2(W - 48, 50)
+	_btn_br.size = Vector2(248, 50)
 	_btn_br.pressed.connect(func() -> void: battle_royale_pressed.emit())
 	add_child(_btn_br)
+
+	var b_duel := GlossyButton.new()
+	b_duel.setup("1v1 DUEL", "blue", "duo", 13, 14.0, 5.5)
+	b_duel.icon_size = 6.8
+	b_duel.position = Vector2(280, 506)
+	b_duel.size = Vector2(136, 50)
+	b_duel.pressed.connect(func() -> void: duel_1v1_pressed.emit())
+	add_child(b_duel)
 
 	# Campaign CTA: 100-Level Saga Map
 	_btn_levels = GlossyButton.new()

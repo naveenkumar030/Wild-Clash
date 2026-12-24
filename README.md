@@ -49,7 +49,14 @@ Wild Clash is a Godot **4.3+** (`GL Compatibility`) **2D animal battle royale & 
    godot --path .
    ```
 
-### Run a Dedicated Headless Server
+### Run a Dedicated 2-Player Private Room Duel Server
+```sh
+godot --headless --path . res://scenes/dedicated_server.tscn -- --port=7780
+```
+Supports up to **32 concurrent private 1v1 rooms** (64 players) using 6-character room codes, authoritative duel simulations (zero bots, tight `560 px` biome arena), live RTT ping, rematch voting, and a **12-second disconnect reconnect grace window** before forfeit.
+From the main menu, tap **`1v1 DUEL`**, enter the server IP & port (`7780`), then **`CREATE PRIVATE ROOM`** or enter your friend's 6-character room code and tap **`JOIN ROOM`**.
+
+### Run a Dedicated Headless 50-Player Battle Royale Server
 ```sh
 godot --headless --path . -- --server --port=7777 --map=forest --queue=solo
 ```

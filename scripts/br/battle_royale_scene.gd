@@ -29,6 +29,8 @@ var _last_local_hp: int = -1
 
 var _snap_accum: float = 0.0
 var _input_accum: float = 0.0
+var _ping_accum: float = 0.0
+var _opp_banner_clear_t: float = -1.0
 var _last_sent_move := Vector2.ZERO
 var _last_sent_aim: float = 0.0
 var _last_sent_atk: bool = false
@@ -81,6 +83,8 @@ func _ready() -> void:
 	NetworkManager.damage_event_received.connect(_on_dmg_event)
 	NetworkManager.match_over_received.connect(_on_match_over)
 	NetworkManager.team_ping_received.connect(_on_team_ping)
+	NetworkManager.opponent_connection_changed.connect(_on_opponent_status)
+	NetworkManager.duel_rtt_updated.connect(_on_duel_rtt)
 	NetworkManager.server_disconnected.connect(_on_leave)
 
 func start_match(map_seed: int, p_local_actor_id: int, p_map_id: String = "") -> void:
@@ -129,7 +133,10 @@ func start_match(map_seed: int, p_local_actor_id: int, p_map_id: String = "") ->
 			NetworkManager.NetMode.SOLO: hud.mode_tag = "%s • 49 BOTS" % q_lbl
 			NetworkManager.NetMode.HOST: hud.mode_tag = "%s • HOST" % q_lbl
 			NetworkManager.NetMode.CLIENT: hud.mode_tag = "%s • ONLINE" % q_lbl
+			NetworkManager.NetMode.DUEL_CLIENT: hud.mode_tag = "1v1 • %s" % NetworkManager.duel_room_code
 			_: hud.mode_tag = "DEDICATED"
+		hud.net_status_text = ""
+		hud.rtt_ms = NetworkManager.last_rtt_ms if NetworkManager.is_duel_client() else -1
 
 	if NetworkManager.is_authority():
 		sim = BRSimulation.new()
@@ -202,6 +209,18 @@ func _physics_process(delta: float) -> void:
 	# Read local player controls (PC + Android virtual stick)
 	if not _is_dedicated and not spectating and local_actor_id > 0:
 		_handle_local_input(dt)
+
+	if NetworkManager.is_duel_client():
+		_ping_accum += dt
+		if _ping_accum >= 1.5:
+			_ping_accum = 0.0
+			NetworkManager.send_duel_ping()
+	if _opp_banner_clear_t >= 0.0:
+		_opp_banner_clear_t -= dt
+		if _opp_banner_clear_t <= 0.0:
+			_opp_banner_clear_t = -1.0
+			if hud != null:
+				hud.net_status_text = ""
 
 	# Run authoritative simulation on Solo / Host / Dedicated server
 	if NetworkManager.is_authority() and sim != null:
@@ -565,9 +584,27 @@ func _on_match_over(summary: Dictionary) -> void:
 		"Champion: %s (%s)" % [str(summary.get("winner_name", "?")), str(summary.get("winner_animal", "lion")).capitalize()],
 		"Your KOs: %d  •  Players: %d  •  Time: %s%s" % [my_kills, int(summary.get("total_players", _total_players)), GameData.format_clock(float(summary.get("duration", 0.0))), top_str],
 		false,
-		NetworkManager.is_authority(),
+		NetworkManager.is_authority() or NetworkManager.is_duel_client(),
 		is_win
 	)
+
+func _on_opponent_status(status: String, seconds_left: int) -> void:
+	if hud == null:
+		return
+	match status:
+		"disconnected":
+			_opp_banner_clear_t = -1.0
+			hud.net_status_text = "OPPONENT DISCONNECTED — %ds to reconnect" % seconds_left
+		"reconnected":
+			_opp_banner_clear_t = 2.5
+			hud.net_status_text = "OPPONENT RECONNECTED!"
+		"left":
+			_opp_banner_clear_t = 3.0
+			hud.net_status_text = "OPPONENT LEFT THE ROOM"
+
+func _on_duel_rtt(ms: int) -> void:
+	if hud != null:
+		hud.rtt_ms = ms
 
 func append_reward_summary(rew: Dictionary) -> void:
 	if hud == null or rew.is_empty():
@@ -586,7 +623,11 @@ func append_reward_summary(rew: Dictionary) -> void:
 	hud._end_stats.text += "\n\n" + " • ".join(parts)
 
 func _on_play_again() -> void:
-	if NetworkManager.is_authority():
+	if NetworkManager.is_duel_client():
+		NetworkManager.request_duel_rematch()
+		if hud != null:
+			hud.net_status_text = "REMATCH REQUESTED — waiting for opponent..."
+	elif NetworkManager.is_authority():
 		NetworkManager.trigger_start_match()
 		start_match(NetworkManager.map_seed, local_actor_id, NetworkManager.map_id)
 
@@ -604,5 +645,8 @@ func _on_quality_toggle() -> void:
 	set_quality(not low_quality)
 
 func _on_leave() -> void:
-	NetworkManager.leave_session()
+	if NetworkManager.is_duel_client():
+		NetworkManager.leave_private_room()
+	else:
+		NetworkManager.leave_session()
 	exit_to_lobby.emit()

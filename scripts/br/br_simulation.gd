@@ -40,6 +40,8 @@ var match_active: bool = false
 var alive_count: int = 0
 var queue_size: int = BRTypes.QUEUE_SOLO
 var alive_teams: int = 0
+var duel_mode: bool = false
+var _zone_phases: Array[Array] = BRTypes.ZONE_PHASES
 var _team_spawn_centers: Dictionary = {} # team_id -> Vector2
 
 # Safe Zone (storm circle)
@@ -69,9 +71,11 @@ const FLAG_STUNNED: int = 128
 const FLAG_CHARGING: int = 256
 const FLAG_BOT: int = 512
 
-func setup_match(p_world: BRWorldConfig, human_profiles: Dictionary, fill_with_bots: bool, seed_val: int, p_queue_size: int = BRTypes.QUEUE_SOLO) -> void:
+func setup_match(p_world: BRWorldConfig, human_profiles: Dictionary, fill_with_bots: bool, seed_val: int, p_queue_size: int = BRTypes.QUEUE_SOLO, p_duel_mode: bool = false) -> void:
 	world = p_world
-	queue_size = p_queue_size if (p_queue_size in [1, 2, 4]) else BRTypes.QUEUE_SOLO
+	duel_mode = p_duel_mode
+	queue_size = BRTypes.QUEUE_SOLO if duel_mode else (p_queue_size if (p_queue_size in [1, 2, 4]) else BRTypes.QUEUE_SOLO)
+	_zone_phases = BRTypes.DUEL_ZONE_PHASES if duel_mode else BRTypes.ZONE_PHASES
 	_rng.seed = seed_val + 917
 	actors.clear()
 	actor_by_id.clear()
@@ -87,20 +91,20 @@ func setup_match(p_world: BRWorldConfig, human_profiles: Dictionary, fill_with_b
 	match_time = 0.0
 	match_active = true
 
-	# Configure safe zone phases scaled to world.world_size
+	# Configure safe zone phases (tight arena for 1v1 Duel, full island for 50p BR)
 	var half: float = world.world_size * 0.5
-	var w_c := Vector2(half, half)
+	var w_c: Vector2 = _find_duel_center(Vector2(half, half)) if duel_mode else Vector2(half, half)
 	zone_center = w_c
-	zone_radius = world.world_size * 0.53
+	zone_radius = BRTypes.DUEL_INITIAL_RADIUS if duel_mode else (world.world_size * 0.53)
 	zone_start_center = zone_center
 	zone_start_radius = zone_radius
 	zone_phase_idx = 0
 	zone_shrinking = false
-	var first_p: Array = BRTypes.ZONE_PHASES[0]
+	var first_p: Array = _zone_phases[0]
 	zone_timer = float(first_p[0])
 	next_radius = float(first_p[2])
 	zone_dps = float(first_p[3])
-	next_center = _pick_next_center(zone_center, zone_radius, next_radius)
+	next_center = zone_center if duel_mode else _pick_next_center(zone_center, zone_radius, next_radius)
 
 	# Initialize dynamic weather from biome weather pool
 	weather_id = "clear"
@@ -151,8 +155,15 @@ func setup_match(p_world: BRWorldConfig, human_profiles: Dictionary, fill_with_b
 		var entry: Dictionary = roster[i]
 		var def: AnimalAbilityDef = AnimalRegistry.get_def(str(entry["animal"]))
 		var team_id: int = (i / queue_size) + 1
-		var t_center: Vector2 = _team_spawn_centers.get(team_id, world.get_spawn_point(i, total, _rng))
-		var spawn_pos: Vector2 = t_center if queue_size == 1 else world.resolve_obstacle_push(t_center + Vector2(_rng.randf_range(-52.0, 52.0), _rng.randf_range(-52.0, 52.0)), def.body_radius)
+		var spawn_pos: Vector2
+		var spawn_aim: float = _rng.randf_range(0.0, TAU)
+		if duel_mode:
+			var side_sign: float = -1.0 if (i % 2 == 0) else 1.0
+			spawn_pos = world.resolve_obstacle_push(zone_center + Vector2(side_sign * BRTypes.DUEL_SPAWN_OFFSET, 0.0), def.body_radius)
+			spawn_aim = 0.0 if side_sign < 0.0 else PI
+		else:
+			var t_center: Vector2 = _team_spawn_centers.get(team_id, world.get_spawn_point(i, total, _rng))
+			spawn_pos = t_center if queue_size == 1 else world.resolve_obstacle_push(t_center + Vector2(_rng.randf_range(-52.0, 52.0), _rng.randf_range(-52.0, 52.0)), def.body_radius)
 		var aid: int = int(entry["actor_id"])
 		var a: Dictionary = {
 			"id": aid,
@@ -168,7 +179,7 @@ func setup_match(p_world: BRWorldConfig, human_profiles: Dictionary, fill_with_b
 			"pos": spawn_pos,
 			"vel": Vector2.ZERO,
 			"knock_vel": Vector2.ZERO,
-			"aim": _rng.randf_range(0.0, TAU),
+			"aim": spawn_aim,
 			"radius": def.body_radius,
 			"alive": true,
 			"hp": def.max_hp,
@@ -236,9 +247,62 @@ func setup_match(p_world: BRWorldConfig, human_profiles: Dictionary, fill_with_b
 
 	alive_count = actors.size()
 	alive_teams = _count_alive_teams()
-	var loot_cnt: int = world.map_def.loot_count if world.map_def != null else 150
-	_spawn_initial_loot(loot_cnt)
+	if duel_mode:
+		_spawn_duel_loot()
+	else:
+		var loot_cnt: int = world.map_def.loot_count if world.map_def != null else 150
+		_spawn_initial_loot(loot_cnt)
 	_rebuild_grids()
+
+func _find_duel_center(preferred: Vector2) -> Vector2:
+	if world == null or not world.is_in_liquid(preferred, 110.0):
+		return preferred
+	for ring_r in [180.0, 320.0, 480.0, 660.0]:
+		for step_i in 12:
+			var ang: float = float(step_i) * TAU / 12.0
+			var cand: Vector2 = preferred + Vector2(cos(ang), sin(ang)) * ring_r
+			if not world.is_in_liquid(cand, 90.0):
+				return cand
+	return preferred
+
+func _spawn_duel_loot() -> void:
+	# Fair symmetric loot ring inside the 1v1 duel arena
+	var kinds: Array[int] = [
+		BRTypes.PICKUP_HEAL, BRTypes.PICKUP_SHIELD, BRTypes.PICKUP_POWER,
+		BRTypes.PICKUP_XP, BRTypes.PICKUP_STAMINA, BRTypes.PICKUP_SPEED,
+	]
+	for i in kinds.size():
+		var ang: float = (float(i) / float(kinds.size())) * TAU + 0.35
+		var p: Vector2 = zone_center + Vector2(cos(ang), sin(ang)) * 165.0
+		spawn_pickup_at(kinds[i], p)
+
+func freeze_actor(actor_id: int) -> void:
+	if not actor_by_id.has(actor_id):
+		return
+	var a: Dictionary = actors[int(actor_by_id[actor_id])]
+	a["in_move"] = Vector2.ZERO
+	a["in_attack"] = false
+	a["in_ability"] = false
+	a["in_dash"] = false
+
+func rebind_peer(old_peer_id: int, new_peer_id: int, actor_id: int) -> void:
+	if old_peer_id > 0:
+		peer_to_actor.erase(old_peer_id)
+	if actor_by_id.has(actor_id):
+		var a: Dictionary = actors[int(actor_by_id[actor_id])]
+		a["peer_id"] = new_peer_id
+		peer_to_actor[new_peer_id] = actor_id
+	_known_names.erase(actor_id)
+	_viewer_sync.erase(actor_id)
+
+func force_forfeit(loser_actor_id: int, reason: String = "FORFEIT") -> void:
+	if not match_active or not actor_by_id.has(loser_actor_id):
+		return
+	var loser: Dictionary = actors[int(actor_by_id[loser_actor_id])]
+	if bool(loser["alive"]):
+		_eliminate_actor(loser, -1, reason, reason)
+	if alive_teams <= 1 and match_active:
+		_finish_match()
 
 func _count_alive_teams() -> int:
 	var seen: Dictionary = {}
@@ -390,9 +454,9 @@ func _step_weather(dt: float) -> void:
 		weather_wind_dir = Vector2(cos(wa), sin(wa))
 
 func _step_zone(dt: float) -> void:
-	if zone_phase_idx >= BRTypes.ZONE_PHASES.size():
+	if zone_phase_idx >= _zone_phases.size():
 		return
-	var phase: Array = BRTypes.ZONE_PHASES[zone_phase_idx]
+	var phase: Array = _zone_phases[zone_phase_idx]
 	zone_dps = float(phase[3])
 	zone_timer -= dt
 	if zone_shrinking:
@@ -405,12 +469,12 @@ func _step_zone(dt: float) -> void:
 			zone_radius = next_radius
 			zone_shrinking = false
 			zone_phase_idx += 1
-			if zone_phase_idx < BRTypes.ZONE_PHASES.size():
-				var nxt_p: Array = BRTypes.ZONE_PHASES[zone_phase_idx]
+			if zone_phase_idx < _zone_phases.size():
+				var nxt_p: Array = _zone_phases[zone_phase_idx]
 				zone_start_center = zone_center
 				zone_start_radius = zone_radius
 				next_radius = float(nxt_p[2])
-				next_center = _pick_next_center(zone_center, zone_radius, next_radius)
+				next_center = zone_center if duel_mode else _pick_next_center(zone_center, zone_radius, next_radius)
 				zone_timer = float(nxt_p[0])
 	else:
 		if zone_timer <= 0.0:
@@ -1048,14 +1112,14 @@ func build_snapshot_for(viewer_actor_id: int) -> Dictionary:
 	var viewer_pos := Vector2(world.world_size * 0.5, world.world_size * 0.5) if world != null else Vector2(BRTypes.WORLD_HALF, BRTypes.WORLD_HALF)
 	var viewer_alive: bool = false
 	var viewer_team: int = -1
-	var viewer_sight: float = BRTypes.INTEREST_RADIUS
+	var viewer_sight: float = 680.0 if duel_mode else BRTypes.INTEREST_RADIUS
 	if actor_by_id.has(viewer_actor_id):
 		var v: Dictionary = actors[int(actor_by_id[viewer_actor_id])]
 		viewer_pos = v["pos"] as Vector2
 		viewer_alive = bool(v["alive"])
 		viewer_team = int(v["team_id"])
 		var vdef: AnimalAbilityDef = v["def"] as AnimalAbilityDef
-		viewer_sight = BRTypes.INTEREST_RADIUS * vdef.vision_bonus
+		viewer_sight = (680.0 if duel_mode else BRTypes.INTEREST_RADIUS) * vdef.vision_bonus
 	var viewer_sight_sq: float = viewer_sight * viewer_sight
 
 	var header: Array = [

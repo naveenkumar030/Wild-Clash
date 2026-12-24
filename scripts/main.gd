@@ -27,6 +27,7 @@ var _settings_view: SettingsView = null
 var _custom_view: CustomizationView = null
 var _missions_view: MissionsView = null
 var _lb_view: LeaderboardView = null
+var _duel_lobby: PrivateDuelLobby = null
 var _transition: ScreenTransition = null
 
 var _br_low_quality: bool = false
@@ -38,6 +39,7 @@ var _opt_touch_mode: String = "auto"
 var _return_to_from_settings: String = "menu"
 var _return_to_from_inventory: String = "br_lobby"
 var _pending_solo_launch: bool = false
+var _launched_from_duel: bool = false
 
 var _menu_overlay: MenuView = null
 var _end_overlay: EndView = null
@@ -131,6 +133,9 @@ func _center_stage() -> void:
 
 func _check_server_cli_args() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.has("--duel-server"):
+		get_tree().call_deferred("change_scene_to_file", "res://scenes/dedicated_server.tscn")
+		return
 	if not args.has("--server"):
 		return
 	var p: int = BRTypes.DEFAULT_PORT
@@ -167,6 +172,11 @@ func _notification(what: int) -> void:
 			_open_br_lobby()
 		elif _lb_view != null and _lb_view.visible:
 			_open_br_lobby()
+		elif _duel_lobby != null and _duel_lobby.visible:
+			if NetworkManager.is_duel_client():
+				NetworkManager.leave_private_room()
+				NetworkManager.leave_session()
+			_show_only("menu")
 		elif _matchmaking_view != null and _matchmaking_view.visible:
 			_cancel_matchmaking()
 		elif _br_scene != null:
@@ -419,6 +429,10 @@ func _build_menu_overlay() -> void:
 	_menu_overlay.battle_royale_pressed.connect(func() -> void:
 		Sfx.unlock()
 		_open_br_lobby()
+	)
+	_menu_overlay.duel_1v1_pressed.connect(func() -> void:
+		Sfx.unlock()
+		_open_duel_lobby()
 	)
 	_menu_overlay.levels_pressed.connect(func() -> void:
 		Sfx.unlock()
@@ -770,6 +784,16 @@ func _build_pro_ui_overlays() -> void:
 	_lb_view.closed.connect(func() -> void: _open_br_lobby())
 	add_child(_lb_view)
 
+	_duel_lobby = PrivateDuelLobby.new()
+	_duel_lobby.profile = profile
+	_duel_lobby.campaign_data = campaign
+	_duel_lobby.visible = false
+	_duel_lobby.back_pressed.connect(func() -> void:
+		_refresh_campaign_ui()
+		_show_only("menu")
+	)
+	add_child(_duel_lobby)
+
 	var modal_layer := CanvasLayer.new()
 	modal_layer.layer = 30
 	add_child(modal_layer)
@@ -849,6 +873,12 @@ func _cancel_matchmaking() -> void:
 	NetworkManager.leave_session()
 	_transition_to("br_lobby")
 
+func _open_duel_lobby() -> void:
+	if _duel_lobby != null:
+		_duel_lobby.refresh()
+		_duel_lobby.visible = true
+	_transition_to("duel_lobby")
+
 func _open_br_lobby() -> void:
 	if _br_lobby != null:
 		_br_lobby.low_quality = _br_low_quality
@@ -885,6 +915,7 @@ func _launch_br_scene() -> void:
 	if _br_scene != null:
 		_br_scene.queue_free()
 		_br_scene = null
+	_launched_from_duel = NetworkManager.is_duel_client()
 	var packed := load("res://scenes/battle_royale.tscn") as PackedScene
 	_br_scene = packed.instantiate() as BattleRoyaleScene
 	_br_scene.low_quality = _br_low_quality
@@ -910,7 +941,11 @@ func _close_br_scene() -> void:
 		_br_scene.queue_free()
 		_br_scene = null
 	_save_settings()
-	_open_br_lobby()
+	if _launched_from_duel:
+		_launched_from_duel = false
+		_open_duel_lobby()
+	else:
+		_open_br_lobby()
 
 func _open_crates(return_to: String, tab: String = "boxes") -> void:
 	_return_to_from_crates = return_to
@@ -1304,7 +1339,7 @@ func _set_guide_tab(idx: int) -> void:
 		_render_discovery_log()
 
 func _show_only(which: String) -> void:
-	var in_full: bool = (which in ["br_lobby", "br_game", "animal_select", "matchmaking", "customization", "missions", "leaderboard"])
+	var in_full: bool = (which in ["br_lobby", "br_game", "animal_select", "matchmaking", "customization", "missions", "leaderboard", "duel_lobby"])
 	if _stage != null:
 		_stage.visible = not in_full
 	if _br_lobby != null:
@@ -1319,6 +1354,8 @@ func _show_only(which: String) -> void:
 		_missions_view.visible = (which == "missions")
 	if _lb_view != null:
 		_lb_view.visible = (which == "leaderboard")
+	if _duel_lobby != null:
+		_duel_lobby.visible = (which == "duel_lobby")
 	if _inventory_view != null and which != "inventory":
 		_inventory_view.visible = false
 	if _settings_view != null and which != "settings":
